@@ -31,6 +31,7 @@ local.properties
 *.iml
 *.hprof
 .cxx/
+keystore.properties
 *.keystore
 !debug.keystore
 .kotlin/
@@ -38,6 +39,7 @@ local.properties
 # node.js
 #
 node_modules/
+.npm-cache/
 npm-debug.log
 yarn-error.log
 
@@ -56,6 +58,10 @@ yarn-error.log
 # Bundle artifact
 *.jsbundle
 
+# Generated Android release artifacts (publish these with GitHub Releases, not Git)
+/releases/*.apk
+/releases/*.aab
+
 # Ruby / CocoaPods
 **/Pods/
 /vendor/bundle/
@@ -65,6 +71,11 @@ yarn-error.log
 
 # testing
 /coverage
+/.test-artifacts/
+/debug.log
+
+# Keystore
+/android/keystore/
 
 # Yarn
 .yarn/*

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "releaseReady": false,
+  "status": "feature-integration",
+  "verifiedCapabilities": {
+    "androidMediaPicker": true,
+    "androidShareImport": true,
+    "nativeMediaProbe": true,
+    "sourceSeparation": true,
+    "lyricTranscription": true,
+    "synchronizedMixer": false,
+    "projectPersistence": true,
+    "audioExport": false,
+    "adConsent": true,
+    "advertising": true
+  },
+  "blockingReason": "Four/six-stem inference, synchronized mixer/custom mix export, complete audio/ZIP formats, foreground recovery, full storage management, signed release testing, and production AdMob/consent dashboard verification remain incomplete."
+}

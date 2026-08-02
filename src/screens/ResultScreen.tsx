@@ -1,0 +1,102 @@
+import React, {useState} from 'react';
+import {Alert, ScrollView, StyleSheet, Text, View} from 'react-native';
+
+import {AppButton} from '../components/AppButton';
+import {saveStem, shareStem, type StemName} from '../native/Separation';
+import {layout} from '../theme';
+import type {Palette, SeparationProject} from '../types';
+
+type ActiveAction = `${'save' | 'share'}-${StemName}` | null;
+
+export function ResultScreen({project, palette, onDone, onOpenLyrics}: {project: SeparationProject; palette: Palette; onDone: () => void; onOpenLyrics: () => void}) {
+  const [active, setActive] = useState<ActiveAction>(null);
+
+  const save = async (stem: StemName) => {
+    setActive(`save-${stem}`);
+    try {
+      const result = await saveStem(project.id, stem);
+      if (result) Alert.alert('WAV saved', 'Android finished writing the selected stem to your chosen location.');
+    } catch (error) {
+      Alert.alert('Could not save WAV', errorMessage(error));
+    } finally {
+      setActive(null);
+    }
+  };
+
+  const share = async (stem: StemName) => {
+    setActive(`share-${stem}`);
+    try {
+      await shareStem(project.id, stem);
+    } catch (error) {
+      Alert.alert('Could not share WAV', errorMessage(error));
+    } finally {
+      setActive(null);
+    }
+  };
+
+  return (
+    <ScrollView style={[layout.screen, {backgroundColor: palette.background}]} contentContainerStyle={layout.scrollContent}>
+      <Text style={[layout.label, {color: palette.success}]}>TWO-STEM PROJECT</Text>
+      <Text style={[layout.title, styles.title, {color: palette.text}]}>{project.name}</Text>
+      <Text style={[layout.subtitle, {color: palette.muted}]}>Real, synchronized 44.1 kHz WAV stems generated locally.</Text>
+
+      <StemCard title="Vocals" stem="vocals" path={project.vocalsPath} active={active} palette={palette} onSave={save} onShare={share} />
+      <StemCard title="Instrumental" stem="instrumental" path={project.instrumentalPath} active={active} palette={palette} onSave={save} onShare={share} />
+
+      <Text style={[styles.safety, {color: palette.muted}]}>Saving creates a new copy through Android’s document picker. Sharing grants temporary read access. Neither action overwrites the imported source.</Text>
+      <View style={[layout.card, styles.lyrics, {backgroundColor: palette.surface, borderColor: palette.border}]}>
+        <Text style={[styles.stemTitle, {color: palette.text}]}>Synchronized lyrics</Text>
+        <Text style={[styles.lyricsCopy, {color: palette.muted}]}>Detect the language and transcribe this project’s isolated vocals locally, then edit and export TXT, LRC, or SRT.</Text>
+        <AppButton label="Generate or edit lyrics" onPress={onOpenLyrics} palette={palette} style={styles.lyricsAction} />
+      </View>
+      <AppButton label="Back to projects" onPress={onDone} palette={palette} variant="secondary" style={styles.done} />
+    </ScrollView>
+  );
+}
+
+function StemCard({
+  title,
+  stem,
+  path,
+  active,
+  palette,
+  onSave,
+  onShare,
+}: {
+  title: string;
+  stem: StemName;
+  path: string;
+  active: ActiveAction;
+  palette: Palette;
+  onSave: (stem: StemName) => void;
+  onShare: (stem: StemName) => void;
+}) {
+  return (
+    <View style={[layout.card, styles.stem, {backgroundColor: palette.surface, borderColor: palette.border}]}>
+      <Text style={[styles.stemTitle, {color: palette.text}]}>{title}</Text>
+      <Text selectable numberOfLines={2} style={[styles.path, {color: palette.muted}]}>{path}</Text>
+      <View style={styles.actions}>
+        <AppButton label={`Save ${title}`} loading={active === `save-${stem}`} disabled={active !== null} onPress={() => onSave(stem)} palette={palette} style={styles.action} />
+        <AppButton label="Share" loading={active === `share-${stem}`} disabled={active !== null} onPress={() => onShare(stem)} palette={palette} variant="secondary" style={styles.action} />
+      </View>
+    </View>
+  );
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'The Android output action failed.';
+}
+
+const styles = StyleSheet.create({
+  title: {marginTop: 8},
+  stem: {marginTop: 14},
+  stemTitle: {fontSize: 19, fontWeight: '800'},
+  path: {fontFamily: 'monospace', fontSize: 10, lineHeight: 15, marginTop: 9},
+  actions: {flexDirection: 'row', gap: 10, marginTop: 16},
+  action: {flex: 1, minHeight: 48, paddingHorizontal: 8},
+  safety: {fontSize: 12, lineHeight: 18, marginTop: 16},
+  lyrics: {marginTop: 18},
+  lyricsCopy: {fontSize: 13, lineHeight: 19, marginTop: 7},
+  lyricsAction: {marginTop: 14},
+  done: {marginTop: 18},
+});

@@ -1,4 +1,4 @@
-package com.vocalremover
+package com.oldalexhub.vocalremover
 
 import android.app.Application
 import com.facebook.react.PackageList
@@ -6,6 +6,10 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.oldalexhub.vocalremover.media.MediaToolsPackage
+import com.oldalexhub.vocalremover.ads.AdsPackage
+import com.oldalexhub.vocalremover.lyrics.LyricsPackage
+import com.oldalexhub.vocalremover.separation.SeparationPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -14,8 +18,10 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList =
         PackageList(this).packages.apply {
-          // Packages that cannot be autolinked yet can be added manually here, for example:
-          // add(MyReactNativePackage())
+          add(MediaToolsPackage())
+          add(AdsPackage())
+          add(LyricsPackage())
+          add(SeparationPackage())
         },
     )
   }

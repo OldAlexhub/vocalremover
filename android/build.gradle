@@ -5,6 +5,8 @@ buildscript {
         compileSdkVersion = 36
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
+        // React Native 0.86.2 and its native modules are compiled against the
+        // Kotlin 2.1 line. Mobile Ads is pinned to a compatible 24.x release.
         kotlinVersion = "2.1.20"
     }
     repositories {
@@ -14,7 +16,7 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
 }
 

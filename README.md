@@ -1,97 +1,81 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Vocal Remover
 
-# Getting Started
+Vocal Remover is an Android-only Bare React Native application for local two-stem separation and synchronized lyric transcription. Audio inference runs on the device after the user downloads the required free, open-source model packs. No application backend or account is used.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+This repository is a buildable engineering recovery build. The implemented two-stem and lyrics paths are real and emulator-verified, but the original brief contains additional studio and release requirements that still block Google Play publication.
 
-## Step 1: Start Metro
+## Implemented and verified
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- Android system-picker and share-sheet audio/video import
+- Native media probing and clear unsupported-media errors
+- Resumable, cancellable model downloads with storage checks, exact sizes, SHA-256 verification, safe extraction, and atomic installation
+- Local Spleeter two-stem inference through Sherpa-ONNX and ONNX Runtime
+- Segmented processing with overlap/crossfade, cancellation, clipping protection, and atomic 44.1 kHz stereo WAV outputs
+- Local project persistence and project reopening
+- Vocal and instrumental WAV save/share flows
+- Multilingual Whisper Tiny INT8 transcription of the isolated vocal stem
+- Automatic language detection plus two/three-letter manual language override
+- Real Whisper segment timestamps with overlap validation
+- Unicode/RTL-capable lyrics editing, exact start/end editing, replay, looping, speed control, split, merge, insert, delete, instrumental markers, undo/redo, and search/replace
+- TXT, LRC, and SRT generation and Android document export
+- Google UMP consent initialization, adaptive banners, test/production ID separation, and capped natural-break interstitials
+- Custom code-native tab icons and Android system-bar-safe navigation
+- TypeScript, ESLint, Jest, Kotlin, C++, and Android build verification
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Deliberately unavailable
 
-```sh
-# Using npm
-npm start
+The UI does not claim these unfinished features are ready:
 
-# OR using Yarn
-yarn start
+- Four-stem and six-stem model inference
+- A synchronized multi-stem mixer and custom mix export
+- MP3, AAC/M4A, FLAC, and ZIP output encoding
+- Foreground/recoverable long-running jobs and complete thermal/capability controls
+- Complete project deletion/storage management
+- Final Google Play listing assets, signed release verification, production AdMob serving, and production consent-message dashboard verification
+
+Do not publish this build as the complete product described by the original brief. See [`release-readiness.json`](release-readiness.json).
+
+## Architecture
+
+- `App.tsx` — route shell, safe-area-aware tabs, and one persistent ad slot
+- `src/screens` — import, setup, processing, result, models, projects, settings, and lyrics editor screens
+- `src/native` — typed React Native boundaries for media, separation, lyrics, and ads
+- `src/utils/lyrics.ts` — validated Unicode TXT/LRC/SRT serializers
+- `android/.../separation` — model manager, Android decoder, segmented separation engine, project persistence, and WAV export
+- `android/.../lyrics` — Whisper model manager, native transcription orchestration, lyrics persistence/export, and line playback
+- `android/.../ads` — UMP, Mobile Ads initialization, adaptive banner manager, retry behavior, and interstitial caps
+- `android/app/src/main/cpp/inference` — C++ Spleeter and Whisper inference without PCM transfer over the JavaScript bridge
+- `src/images/logo.png` — canonical in-app logo; the launcher copy is `res/drawable-nodpi/app_logo.png`
+
+## Verified model packs
+
+| Pack | Download | Installed files | Archive SHA-256 | License |
+|---|---:|---:|---|---|
+| Spleeter 2-stem FP16 | 35,271,738 bytes | 39,362,041 bytes | `d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2` | MIT |
+| Whisper Tiny multilingual INT8 | 116,204,861 bytes | 103,609,903 bytes | `c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1` | Apache-2.0 checkpoint |
+
+Both packs are downloaded from versioned/immutable Sherpa-ONNX GitHub release assets. Each extracted ONNX/token file is checked independently before atomic installation. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for sources and license records.
+
+## Requirements and verification
+
+- Node.js 22.11 or newer
+- Android SDK/compile API 36
+- Android Studio JBR or another compatible JDK 21
+- Android API 24 or newer
+
+```powershell
+npm install
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+cd android
+./gradlew.bat app:assembleDebug
 ```
 
-## Step 2: Build and run your app
+Debug builds use Google's official sample AdMob app/ad-unit IDs. Release builds are configured with the supplied production IDs. Local audio features never wait for an ad to load or display.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Storage and privacy
 
-### Android
+The app requests Internet access for AdMob, UMP, and optional model downloads. Selected media, decoded audio, stems, and generated lyrics remain local; they are not uploaded to an Old Alex Hub server. Large media and model files use app-private storage rather than AsyncStorage. Saving and sharing use Android's Storage Access Framework and temporary URI grants.
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+See [`PRIVACYPOLICY.md`](PRIVACYPOLICY.md) for the current behavior.
