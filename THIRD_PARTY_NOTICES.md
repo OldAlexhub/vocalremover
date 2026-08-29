@@ -10,8 +10,9 @@ The following components are present in the current Vocal Remover build. Upstrea
 - Sherpa-ONNX 1.13.4 — Apache-2.0 — https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.4
 - ONNX Runtime 1.27.0, distributed in the Sherpa-ONNX 1.13.4 Android artifact — MIT — https://github.com/microsoft/onnxruntime
 - Apache Commons Compress 1.28.0 — Apache-2.0 — https://commons.apache.org/proper/commons-compress/
+- Firebase Android BoM 34.18.0 / Google Analytics for Firebase 23.2.0 — Google service SDK — https://firebase.google.com/docs/android/setup
 
-The waveform display, mixer, WAV writer, ZIP writer, and code-native navigation icons are implemented in this repository; no additional waveform, ZIP, or icon-font library is distributed.
+The waveform display, mixer, WAV writer, AAC-LC/M4A export pipeline, ZIP writer, and code-native navigation icons are implemented in this repository using Android platform media APIs; no additional waveform, audio encoder, ZIP, or icon-font library is distributed.
 
 ## Downloadable open-source model packs
 
@@ -48,12 +49,14 @@ The waveform display, mixer, WAV writer, ZIP writer, and code-native navigation 
 
 Only free/open-source model weights are used. There is no paid model API or cloud inference.
 
-## Google advertising dependencies
+## Google advertising and analytics dependencies
 
 - Google Mobile Ads SDK 24.9.0
 - Google User Messaging Platform SDK 3.2.0
+- Google Services Gradle plugin 4.5.0
+- Google Analytics for Firebase, resolved through Firebase Android BoM 34.18.0
 
-These advertising SDKs are Google services governed by Google's developer/service terms; they are not machine-learning models and are not represented as open-source models. They are included solely for the application's advertising-supported distribution.
+These Google SDKs and build tooling are governed by Google's developer/service terms; they are not machine-learning models and are not represented as open-source models. They are included for the application's advertising-supported distribution and linked monetization reporting.
 
 ## Not included
 

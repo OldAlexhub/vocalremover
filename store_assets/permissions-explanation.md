@@ -2,7 +2,7 @@
 
 ## Internet and network state
 
-Used for Google Mobile Ads, Google UMP consent, and checksum-verified downloads of free/open-source model packs. Separation, transcription, mixing, and export continue locally after required packs are installed. An ad failure does not block a local feature.
+Used for Google Mobile Ads, Google UMP consent, Firebase Analytics monetization reporting, and checksum-verified downloads of free/open-source model packs. Separation, transcription, mixing, and WAV/M4A export continue locally after required packs are installed. An ad or analytics failure does not block a local feature.
 
 ## Media access
 

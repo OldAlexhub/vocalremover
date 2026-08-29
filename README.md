@@ -22,22 +22,22 @@ Minimum Android: API 24
 - Six-stem output: vocals, drums, bass, guitar, piano, and other
 - Atomic 44.1 kHz stereo PCM WAV stem output and versioned project metadata
 - Native single-clock synchronized Stem Studio playback
-- Accurate seek/pause/resume, mute, solo, per-stem volume and balance, master gain, speed, looping, waveform cursors, preset save, clipping protection, and custom WAV rendering
-- Individual stem save/share and all-stems-plus-lyrics ZIP export
+- Accurate seek/pause/resume, mute, solo, per-stem volume and balance, master gain, speed, looping, waveform cursors, preset save, clipping protection, and custom WAV/M4A rendering
+- Individual lossless WAV stem save/share, compact 192 kbps AAC-LC M4A stem saves, and all-stems-plus-lyrics ZIP export
 - Multilingual Whisper Tiny INT8 transcription of isolated vocals with real language detection and timestamps
 - Unicode/RTL lyrics editing, exact timestamp editing, replay/loop, split, merge, insert, delete, instrumental markers, undo/redo, search, and replace
 - TXT, LRC, and SRT generation through Android's Storage Access Framework
 - Project history and model deletion controls
 - Foreground processing notification, screen-off execution, atomic job records, and safe restart/discard recovery after interruption
 - Storage reporting, selected/all-project deletion, temporary/waveform cleanup, metadata JSON export, and preference reset controls
-- Google UMP, adaptive AdMob banners, debug/test ID isolation, and capped natural-break interstitials
+- Google UMP, adaptive AdMob banners, debug/test ID isolation, capped natural-break interstitials, and Firebase Analytics for linked monetization reporting
 - Code-native custom tab icons and bottom safe-area handling above Android gesture/three-button navigation
 
 ## Current production gates
 
 The repository builds and its core two-stem, transcription, model-bootstrap, ad, and navigation flows have been emulator-tested. The four/six-stem native path is compiled against the matching ONNX Runtime 1.27.0 API and has conservative device checks, but the available 2 GB test emulator is intentionally ineligible for its approximately 1.1 GB runtime memory requirement.
 
-Before a public Play release, complete the remaining items recorded in `release-readiness.json`: additional compressed audio encoders beyond WAV/ZIP, physical capable-device end-to-end testing of the Advanced model and mixer, expanded automated/instrumentation coverage, final store screenshots, and production UMP/AdMob dashboard verification. The permanent production identity and signed version 1.0 APK/AAB are now created and verified.
+Before a public Play release, complete the remaining items recorded in `release-readiness.json`: compressed MP3/FLAC export if those formats remain required, physical capable-device end-to-end testing of the Advanced model and mixer, expanded automated/instrumentation coverage, final store screenshots, and production UMP/AdMob/Firebase dashboard verification. The permanent production identity and signed version 1.0 APK/AAB are now created and verified.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ Before a public Play release, complete the remaining items recorded in `release-
 - `src/utils` — media estimates plus validated Unicode TXT/LRC/SRT serializers
 - `android/.../media` — Android picker/share intake and native media probing
 - `android/.../separation` — downloads, decoding, device checks, two/four/six-stem orchestration, project persistence, and stem save/share
-- `android/.../studio` — synchronized `AudioTrack` mixer, waveform peaks, preset validation, WAV rendering, and ZIP packaging
+- `android/.../studio` — synchronized `AudioTrack` mixer, waveform peaks, preset validation, WAV rendering, native AAC-LC/M4A encoding, and ZIP packaging
 - `android/.../lyrics` — Whisper installation, transcription, language/timestamp handling, playback, persistence, and export
 - `android/.../ads` — UMP, banner rendering, retry behavior, and persistent interstitial caps
 - `android/app/src/main/cpp/inference` — Spleeter, HT-Demucs/ONNX Runtime, and Whisper native inference without large PCM transfer over the JavaScript bridge
@@ -104,7 +104,7 @@ The Kotlin/C++ implementation uses the React Native-generated CMake application 
 
 Android's picker supplies a scoped content URI. Native code decodes supported audio tracks from MP3, WAV, M4A/AAC, FLAC, OGG/Opus, and audio-bearing MP4/MOV/MKV when a device codec is available. Unsupported or audio-less media returns a user-facing error.
 
-Large model and audio files are stored in app-private files/cache directories, never AsyncStorage. Stems and metadata are staged with partial names and renamed only after success. The original selected item is read-only and is never overwritten. Current audio output is synchronized 44.1 kHz stereo WAV; ZIP export can include all stems, lyrics, and a mix preset. Android's document picker chooses external save destinations and sharing grants temporary read access.
+Large model and audio files are stored in app-private files/cache directories, never AsyncStorage. Stems and metadata are staged with partial names and renamed only after success. The original selected item is read-only and is never overwritten. Project stems remain synchronized 44.1 kHz stereo PCM WAV. Users can save lossless WAV or compact 192 kbps AAC-LC M4A copies of individual stems and custom mixes; ZIP export continues to include the original WAV stems, lyrics, and a mix preset. Android's document picker chooses external save destinations and WAV sharing grants temporary read access.
 
 ## Lyrics behavior
 
@@ -119,6 +119,8 @@ Debug builds use Google's documented sample identifiers. Release builds are conf
 - Interstitial unit: `ca-app-pub-7831002909037560/3088403151`
 
 UMP consent information is refreshed before Mobile Ads initialization. Ads do not gate processing or export. One adaptive banner occupies a reserved slot above app navigation. Interstitials appear only after successful natural breaks and are protected by persistent cooldown/daily caps. The production IDs, payment profile, app association, UMP message, regional behavior, and live serving must still be verified in the AdMob/Play dashboards.
+
+Google Analytics for Firebase is included through Firebase Android BoM 34.18.0 with automatic collection enabled for monetization reporting. The current build does not log custom Analytics events containing media, filenames, lyrics, stems, or project identifiers. In the Firebase/AdMob consoles, the account owner must enable Google Analytics/GA4, enable AdMob User Metrics, and link the AdMob Android app to Firebase project `vocal-remover-97a83`; Gradle configuration alone cannot create that account-level link.
 
 ## Safe areas and Android navigation
 
@@ -167,6 +169,6 @@ The release package includes only the safe public upload certificate and its fin
 
 ## Privacy and notices
 
-The app requests Internet access for ads, consent, and static model downloads. Selected media and generated lyrics are not uploaded to an Old Alex Hub processing server. Google advertising SDKs and model hosts still receive the network/device information described in `PRIVACYPOLICY.md`. Model deletion and project/data controls must match the final Play Data safety declaration.
+The app requests Internet access for ads, consent, Firebase Analytics, and static model downloads. Selected media, filenames, project identifiers, stems, and generated lyrics are not uploaded to an Old Alex Hub processing server or Firebase. Google advertising/analytics SDKs and model hosts still receive the network/device information described in `PRIVACYPOLICY.md`. Model deletion and project/data controls must match the final Play Data safety declaration.
 
 See `PRIVACYPOLICY.md`, `THIRD_PARTY_NOTICES.md`, `store_assets/`, and `release-readiness.json` before any release.

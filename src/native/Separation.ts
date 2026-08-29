@@ -7,6 +7,7 @@ import type {
   SeparationProgress,
   SeparationProject,
   RecoverableSeparationJob,
+  AudioExportFormat,
 } from '../types';
 
 type Subscription = {remove(): void};
@@ -25,7 +26,7 @@ type SeparationNativeModule = {
   getRecoverableJob(): Promise<RecoverableSeparationJob | null>;
   discardRecoverableJob(): Promise<void>;
   listProjects(): Promise<SeparationProject[]>;
-  saveStem(projectId: string, stem: StemName): Promise<SavedStem | null>;
+  saveStem(projectId: string, stem: StemName, format: AudioExportFormat): Promise<SavedStem | null>;
   shareStem(projectId: string, stem: StemName): Promise<void>;
   deleteProject(projectId: string): Promise<void>;
   deleteAllProjects(): Promise<number>;
@@ -129,8 +130,9 @@ export async function listProjects(): Promise<SeparationProject[]> {
 export async function saveStem(
   projectId: string,
   stem: StemName,
+  format: AudioExportFormat,
 ): Promise<SavedStem | null> {
-  return getModule().saveStem(projectId, stem);
+  return getModule().saveStem(projectId, stem, format);
 }
 
 export async function shareStem(

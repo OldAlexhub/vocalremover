@@ -12,13 +12,15 @@
     "synchronizedMixer": true,
     "projectPersistence": true,
     "audioExportWavAndZip": true,
+    "audioExportM4a": true,
     "foregroundJobRecovery": true,
     "storageManagement": true,
     "productionSigning": true,
     "signedApk": true,
     "signedAab": true,
     "adConsent": true,
-    "advertising": true
+    "advertising": true,
+    "firebaseAnalytics": true
   },
-  "blockingReason": "Capable-device end-to-end QA for Advanced inference and the native mixer, compressed MP3/AAC/FLAC export formats, broader automated/instrumentation coverage, final store screenshots, and production AdMob/consent dashboard verification remain before public Play submission. Production APK/AAB signing and artifact verification are complete."
+  "blockingReason": "Capable-device end-to-end QA for Advanced inference, the native mixer, and AAC/M4A export; compressed MP3/FLAC export if still required; broader automated/instrumentation coverage; final store screenshots; and production AdMob/UMP/Firebase linking and dashboard verification remain before public Play submission. Production APK/AAB signing and artifact verification are complete."
 }

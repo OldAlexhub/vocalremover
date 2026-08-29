@@ -17,11 +17,12 @@ import {
   stopStudioPlayback,
   updateStudioMix,
   type MixPreset,
+  type StudioExportProgress,
   type StudioProject,
   type StudioStem,
 } from '../native/Studio';
 import {layout} from '../theme';
-import type {Palette, SeparationProject} from '../types';
+import type {AudioExportFormat, Palette, SeparationProject} from '../types';
 
 export function StemStudioScreen({
   project,
@@ -37,8 +38,8 @@ export function StemStudioScreen({
   const [positionMs, setPositionMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [busy, setBusy] = useState<'save' | 'mix' | 'zip' | null>(null);
-  const [exportProgress, setExportProgress] = useState<number | null>(null);
+  const [busy, setBusy] = useState<'save' | 'mix-wav' | 'mix-m4a' | 'zip' | null>(null);
+  const [exportProgress, setExportProgress] = useState<StudioExportProgress | null>(null);
 
   useEffect(() => {
     openStudioProject(project.id)
@@ -53,7 +54,7 @@ export function StemStudioScreen({
       if (!event.playing) setPaused(false);
     });
     const errors = onStudioError(event => Alert.alert('Playback stopped', event.message));
-    const exporting = onStudioExportProgress(event => setExportProgress(event.progress));
+    const exporting = onStudioExportProgress(setExportProgress);
     return () => {
       stopStudioPlayback();
       playback.remove();
@@ -116,13 +117,14 @@ export function StemStudioScreen({
     }
   };
 
-  const runExport = async (kind: 'mix' | 'zip') => {
+  const runExport = async (kind: 'mix-wav' | 'mix-m4a' | 'zip') => {
     if (!preset) return;
     setBusy(kind);
-    setExportProgress(kind === 'mix' ? 0 : null);
+    const format: AudioExportFormat | null = kind === 'mix-m4a' ? 'm4a' : kind === 'mix-wav' ? 'wav' : null;
+    setExportProgress(format ? {progress: 0, phase: format === 'm4a' ? 'Preparing M4A encoder' : 'Preparing WAV renderer'} : null);
     try {
-      const saved = kind === 'mix'
-        ? await exportStudioMix(project.id, preset)
+      const saved = format
+        ? await exportStudioMix(project.id, preset, format)
         : await exportStudioZip(project.id);
       if (saved) Alert.alert('Export saved', saved.name);
     } catch (error) {
@@ -180,9 +182,10 @@ export function StemStudioScreen({
 
       <View style={[layout.card, styles.exports, {backgroundColor: palette.surface, borderColor: palette.border}]}>
         <Text style={[styles.stemTitle, {color: palette.text}]}>Save and export</Text>
-        {exportProgress !== null ? <Text style={{color: palette.muted}}>Rendering synchronized WAV · {Math.round(exportProgress * 100)}%</Text> : null}
+        {exportProgress ? <Text style={{color: palette.muted}}>{exportProgress.phase} · {Math.round(exportProgress.progress * 100)}%</Text> : null}
         <AppButton label="Save mix preset" loading={busy === 'save'} disabled={busy !== null} onPress={runSave} palette={palette} />
-        <AppButton label="Export custom mix WAV" loading={busy === 'mix'} disabled={busy !== null} onPress={() => runExport('mix')} palette={palette} />
+        <AppButton label="Export custom mix WAV" loading={busy === 'mix-wav'} disabled={busy !== null} onPress={() => runExport('mix-wav')} palette={palette} />
+        <AppButton label="Export custom mix M4A" loading={busy === 'mix-m4a'} disabled={busy !== null} onPress={() => runExport('mix-m4a')} palette={palette} />
         <AppButton label="Export stems + lyrics ZIP" loading={busy === 'zip'} disabled={busy !== null} onPress={() => runExport('zip')} palette={palette} variant="secondary" />
       </View>
       <AppButton label="Back to project" onPress={onBack} palette={palette} variant="secondary" style={styles.back} />

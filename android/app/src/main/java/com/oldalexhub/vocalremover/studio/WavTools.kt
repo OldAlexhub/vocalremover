@@ -210,6 +210,47 @@ internal object WavTools {
     }
   }
 
+  fun mixToM4a(
+    stems: List<StemFile>,
+    config: MixConfig,
+    destination: File,
+    cancelled: () -> Boolean = { false },
+    progress: (Double) -> Unit = {},
+  ) {
+    require(stems.isNotEmpty()) { "No stems are available for mixing." }
+    val readers = stems.map { Pcm16WavReader(it.file) }
+    try {
+      val sampleRate = readers.first().sampleRate
+      val totalFrames = readers.minOf { it.frames }
+      require(readers.all { it.sampleRate == sampleRate }) { "Stem sample rates do not match." }
+      val buffers = readers.map { ShortArray(MIX_BUFFER_FRAMES * 2) }.toMutableList()
+      readers.forEach { it.seek(0) }
+      var renderedFrames = 0L
+      AacM4aEncoder.encodeStereo(
+        sampleRate = sampleRate,
+        totalFrames = totalFrames,
+        destination = destination,
+        cancelled = cancelled,
+        progress = progress,
+      ) { output, requestedFrames ->
+        val frameCount = minOf(requestedFrames.toLong(), totalFrames - renderedFrames).toInt()
+        if (frameCount <= 0) return@encodeStereo 0
+        readers.forEachIndexed { index, reader ->
+          if (buffers[index].size < frameCount * 2) buffers[index] = ShortArray(frameCount * 2)
+          if (reader.readStereo(buffers[index], frameCount) != frameCount) error("A stem ended unexpectedly.")
+        }
+        mixFrames(stems, buffers, config, output, frameCount)
+        renderedFrames += frameCount
+        frameCount
+      }
+    } catch (error: Exception) {
+      destination.delete()
+      throw error
+    } finally {
+      readers.forEach { it.close() }
+    }
+  }
+
   fun mixFrames(
     stems: List<StemFile>,
     buffers: List<ShortArray>,

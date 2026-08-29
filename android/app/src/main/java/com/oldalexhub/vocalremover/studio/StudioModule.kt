@@ -148,7 +148,7 @@ class StudioModule(private val context: ReactApplicationContext) :
   }
 
   @ReactMethod
-  fun exportMix(projectId: String, configJson: String, promise: Promise) {
+  fun exportMix(projectId: String, configJson: String, formatValue: String, promise: Promise) {
     if (pendingExport != null) {
       promise.reject("STUDIO_EXPORT_BUSY", "Another save dialog is already open.")
       return
@@ -157,14 +157,28 @@ class StudioModule(private val context: ReactApplicationContext) :
       try {
         val project = resolveProject(projectId)
         val config = MixConfig.parse(configJson, project.stems)
-        val output = temporaryExport("custom-mix", "wav")
-        WavTools.mixToWav(project.stems, config, output, progress = { progress ->
+        val format = AudioExportFormat.parse(formatValue)
+        val output = temporaryExport("custom-mix", format.extension)
+        val reportProgress: (Double) -> Unit = { progress ->
           emit("studioExportProgress", Arguments.createMap().apply {
             putDouble("progress", progress)
-            putString("phase", "Rendering synchronized mix")
+            putString(
+              "phase",
+              if (format == AudioExportFormat.M4A) "Rendering and encoding M4A" else "Rendering synchronized WAV",
+            )
           })
-        })
-        openSaveDialog(output, safeBase(project.name) + "-custom-mix.wav", "audio/wav", promise)
+        }
+        if (format == AudioExportFormat.M4A) {
+          WavTools.mixToM4a(project.stems, config, output, progress = reportProgress)
+        } else {
+          WavTools.mixToWav(project.stems, config, output, progress = reportProgress)
+        }
+        openSaveDialog(
+          output,
+          safeBase(project.name) + "-custom-mix.${format.extension}",
+          format.mimeType,
+          promise,
+        )
       } catch (error: Exception) {
         promise.reject("STUDIO_EXPORT_FAILED", error.message, error)
       }

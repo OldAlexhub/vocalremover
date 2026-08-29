@@ -4,7 +4,7 @@ import {Alert, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {AppButton} from '../components/AppButton';
 import {saveStem, shareStem, type StemName} from '../native/Separation';
 import {layout} from '../theme';
-import type {Palette, SeparationProject} from '../types';
+import type {AudioExportFormat, Palette, SeparationProject} from '../types';
 
 type ActiveAction = `${'save' | 'share'}-${StemName}` | null;
 
@@ -15,16 +15,31 @@ export function ResultScreen({project, palette, onDone, onOpenLyrics, onOpenStud
     ...(project.instrumentalPath ? {instrumental: project.instrumentalPath} : {}),
   }) as Array<[StemName, string]>;
 
-  const save = async (stem: StemName) => {
+  const save = async (stem: StemName, format: AudioExportFormat) => {
     setActive(`save-${stem}`);
     try {
-      const result = await saveStem(project.id, stem);
-      if (result) Alert.alert('WAV saved', 'Android finished writing the selected stem to your chosen location.');
+      const result = await saveStem(project.id, stem, format);
+      if (result) {
+        const label = format === 'm4a' ? 'M4A' : 'WAV';
+        Alert.alert(`${label} saved`, 'Android finished writing the selected stem to your chosen location.');
+      }
     } catch (error) {
-      Alert.alert('Could not save WAV', errorMessage(error));
+      Alert.alert(`Could not save ${format === 'm4a' ? 'M4A' : 'WAV'}`, errorMessage(error));
     } finally {
       setActive(null);
     }
+  };
+
+  const chooseSaveFormat = (stem: StemName) => {
+    Alert.alert(
+      `Save ${stemLabel(stem)}`,
+      'Choose lossless WAV or a smaller 192 kbps AAC-LC M4A copy.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {text: 'WAV', onPress: () => save(stem, 'wav')},
+        {text: 'M4A', onPress: () => save(stem, 'm4a')},
+      ],
+    );
   };
 
   const share = async (stem: StemName) => {
@@ -42,13 +57,13 @@ export function ResultScreen({project, palette, onDone, onOpenLyrics, onOpenStud
     <ScrollView style={[layout.screen, {backgroundColor: palette.background}]} contentContainerStyle={layout.scrollContent}>
       <Text style={[layout.label, {color: palette.success}]}>{project.mode.toUpperCase()} PROJECT</Text>
       <Text style={[layout.title, styles.title, {color: palette.text}]}>{project.name}</Text>
-      <Text style={[layout.subtitle, {color: palette.muted}]}>Real, synchronized 44.1 kHz WAV stems generated locally.</Text>
+      <Text style={[layout.subtitle, {color: palette.muted}]}>Lossless 44.1 kHz WAV stems generated locally, with compact M4A saves available.</Text>
 
       {stems.map(([stem, path]) => (
-        <StemCard key={stem} title={stemLabel(stem)} stem={stem} path={path} active={active} palette={palette} onSave={save} onShare={share} />
+        <StemCard key={stem} title={stemLabel(stem)} stem={stem} path={path} active={active} palette={palette} onSave={chooseSaveFormat} onShare={share} />
       ))}
 
-      <Text style={[styles.safety, {color: palette.muted}]}>Saving creates a new copy through Android’s document picker. Sharing grants temporary read access. Neither action overwrites the imported source.</Text>
+      <Text style={[styles.safety, {color: palette.muted}]}>Saving creates a new WAV or M4A copy through Android’s document picker. Sharing remains lossless WAV and grants temporary read access. Neither action overwrites the imported source.</Text>
       <View style={[layout.card, styles.lyrics, {backgroundColor: palette.surface, borderColor: palette.border}]}>
         <Text style={[styles.stemTitle, {color: palette.text}]}>Stem Studio</Text>
         <Text style={[styles.lyricsCopy, {color: palette.muted}]}>Play every stem through one synchronized native mixer, adjust mute, solo, volume, balance, speed, and loop settings, then export the resulting mix.</Text>

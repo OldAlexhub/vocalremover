@@ -13,6 +13,8 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import com.oldalexhub.vocalremover.studio.AacM4aEncoder
+import com.oldalexhub.vocalremover.studio.AudioExportFormat
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
@@ -30,6 +32,7 @@ class SeparationModule(private val context: ReactApplicationContext) :
     val source: File,
     val promise: Promise,
     val deleteAfter: Boolean = false,
+    val name: String = source.name,
   )
 
   private val executor = Executors.newSingleThreadExecutor()
@@ -295,7 +298,7 @@ class SeparationModule(private val context: ReactApplicationContext) :
   }
 
   @ReactMethod
-  fun saveStem(projectId: String, stem: String, promise: Promise) {
+  fun saveStem(projectId: String, stem: String, formatValue: String, promise: Promise) {
     val activity = context.currentActivity
     if (activity == null) {
       promise.reject("NO_ACTIVITY", "The Android activity is unavailable.")
@@ -306,10 +309,40 @@ class SeparationModule(private val context: ReactApplicationContext) :
       return
     }
     try {
+      val format = AudioExportFormat.parse(formatValue)
       val source = projectStem(projectId, stem)
-      val suggestedName = exportName(projectId, stem)
-      pendingExport = PendingExport(source, promise)
-      openSaveDialog(activity, suggestedName, "audio/wav")
+      val suggestedName = exportName(projectId, stem, format.extension)
+      if (format == AudioExportFormat.WAV) {
+        pendingExport = PendingExport(source, promise, name = suggestedName)
+        openSaveDialog(activity, suggestedName, format.mimeType)
+      } else {
+        val output = File(context.cacheDir, "audio-exports").apply { mkdirs() }
+          .resolve("${stem}-${System.nanoTime()}.${format.extension}")
+        val pending = PendingExport(output, promise, deleteAfter = true, name = suggestedName)
+        pendingExport = pending
+        executor.execute {
+          try {
+            AacM4aEncoder.encodeWav(source, output)
+            activity.runOnUiThread {
+              try {
+                if (pendingExport !== pending) {
+                  output.delete()
+                  return@runOnUiThread
+                }
+                openSaveDialog(activity, suggestedName, format.mimeType)
+              } catch (error: Exception) {
+                if (pendingExport === pending) pendingExport = null
+                output.delete()
+                promise.reject("EXPORT_OPEN_FAILED", error.message, error)
+              }
+            }
+          } catch (error: Exception) {
+            if (pendingExport === pending) pendingExport = null
+            output.delete()
+            promise.reject("M4A_EXPORT_FAILED", error.message, error)
+          }
+        }
+      }
     } catch (error: Exception) {
       pendingExport = null
       promise.reject("EXPORT_OPEN_FAILED", error.message, error)
@@ -379,12 +412,15 @@ class SeparationModule(private val context: ReactApplicationContext) :
       try {
         val projects = File(context.filesDir, "projects")
         val models = File(context.filesDir, "models")
-        val temporary = File(context.cacheDir, "studio-exports")
+        val temporary = listOf(
+          File(context.cacheDir, "studio-exports"),
+          File(context.cacheDir, "audio-exports"),
+        )
         val waveforms = File(context.cacheDir, "waveforms")
         promise.resolve(Arguments.createMap().apply {
           putDouble("projectsBytes", directoryBytes(projects).toDouble())
           putDouble("modelsBytes", directoryBytes(models).toDouble())
-          putDouble("temporaryBytes", directoryBytes(temporary).toDouble())
+          putDouble("temporaryBytes", temporary.sumOf(::directoryBytes).toDouble())
           putDouble("waveformBytes", directoryBytes(waveforms).toDouble())
           putInt("projectCount", projects.listFiles()?.count { it.isDirectory && !it.name.startsWith(".") } ?: 0)
         })
@@ -402,7 +438,11 @@ class SeparationModule(private val context: ReactApplicationContext) :
     }
     executor.execute {
       try {
-        val targets = listOf(File(context.cacheDir, "studio-exports"), File(context.cacheDir, "media-temporary"))
+        val targets = listOf(
+          File(context.cacheDir, "studio-exports"),
+          File(context.cacheDir, "audio-exports"),
+          File(context.cacheDir, "media-temporary"),
+        )
         val bytes = targets.sumOf(::directoryBytes)
         targets.forEach { if (it.exists() && !it.deleteRecursively()) error("A temporary directory could not be cleared.") }
         promise.resolve(bytes.toDouble())
@@ -494,7 +534,7 @@ class SeparationModule(private val context: ReactApplicationContext) :
         } ?: error("Android could not open the selected export destination.")
         pending.promise.resolve(Arguments.createMap().apply {
           putString("uri", destination.toString())
-          putString("name", pending.source.name)
+          putString("name", pending.name)
         })
       } catch (error: Exception) {
         pending.promise.reject("EXPORT_WRITE_FAILED", error.message, error)
@@ -602,11 +642,11 @@ class SeparationModule(private val context: ReactApplicationContext) :
     return source
   }
 
-  private fun exportName(projectId: String, stem: String): String {
+  private fun exportName(projectId: String, stem: String, extension: String): String {
     val metadata = JSONObject(File(File(context.filesDir, "projects/$projectId"), "project.json").readText(Charsets.UTF_8))
     val original = metadata.optString("name", "Vocal Remover")
     val base = original.substringBeforeLast('.').replace(Regex("[\\\\/:*?\"<>|\\p{Cc}]"), "_").trim().take(80)
-    return "${base.ifBlank { "Vocal Remover" }}-${stemLabel(stem).lowercase()}.wav"
+    return "${base.ifBlank { "Vocal Remover" }}-${stemLabel(stem).lowercase(java.util.Locale.ROOT)}.$extension"
   }
 
   private fun stemLabel(stem: String): String = when (stem) {

@@ -4,5 +4,5 @@
 04 — Mix synchronized stems with mute, solo, volume, and balance
 05 — Detect the vocal language automatically or override it
 06 — Correct lyric text and timestamps with synchronized playback
-07 — Save stems, a custom WAV mix, ZIP, TXT, LRC, or SRT
+07 — Save stems or custom mixes as WAV/M4A, plus ZIP, TXT, LRC, or SRT
 08 — Manage verified open-source models and privacy choices

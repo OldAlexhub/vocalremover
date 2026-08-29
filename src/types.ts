@@ -21,6 +21,8 @@ export type MediaMetadata = {
 
 export type SeparationMode = '2-stem' | '4-stem' | '6-stem';
 
+export type AudioExportFormat = 'wav' | 'm4a';
+
 export type ModelStatus = {
   id: string;
   name: string;

@@ -1,5 +1,7 @@
 import {NativeEventEmitter, NativeModules, Platform} from 'react-native';
 
+import type {AudioExportFormat} from '../types';
+
 type Subscription = {remove(): void};
 
 export type StudioStem = {
@@ -53,7 +55,7 @@ type StudioNativeModule = {
   updateMix(projectId: string, configJson: string): Promise<void>;
   stopPlayback(): void;
   saveMixPreset(projectId: string, configJson: string): Promise<void>;
-  exportMix(projectId: string, configJson: string): Promise<SavedStudioExport | null>;
+  exportMix(projectId: string, configJson: string, format: AudioExportFormat): Promise<SavedStudioExport | null>;
   exportAllZip(projectId: string): Promise<SavedStudioExport | null>;
   addListener(eventName: string): void;
   removeListeners(count: number): void;
@@ -85,8 +87,11 @@ export const updateStudioMix = (projectId: string, preset: MixPreset) =>
 export const stopStudioPlayback = () => getModule().stopPlayback();
 export const saveStudioPreset = (projectId: string, preset: MixPreset) =>
   getModule().saveMixPreset(projectId, JSON.stringify(preset));
-export const exportStudioMix = (projectId: string, preset: MixPreset) =>
-  getModule().exportMix(projectId, JSON.stringify(preset));
+export const exportStudioMix = (
+  projectId: string,
+  preset: MixPreset,
+  format: AudioExportFormat,
+) => getModule().exportMix(projectId, JSON.stringify(preset), format);
 export const exportStudioZip = (projectId: string) => getModule().exportAllZip(projectId);
 
 export function onStudioPlayback(listener: (event: StudioPlaybackEvent) => void): Subscription {

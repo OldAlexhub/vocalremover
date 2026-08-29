@@ -33,14 +33,14 @@ const CONTENT = {
     paragraphs: [
       'Vocal Remover reads only media that you select with Android’s system picker or share sheet.',
       'Separation, language detection, and lyric transcription run on the device. Selected audio and generated lyrics are not uploaded to an Old Alex Hub server.',
-      'Google Mobile Ads and UMP may process device, consent, and advertising information. Verified model downloads come from fixed GitHub and Hugging Face files.',
+      'Google Mobile Ads, UMP, and Firebase Analytics may process device, consent, advertising, app-interaction, diagnostic, and monetization information. No custom analytics event contains selected media, filenames, stems, lyrics, or local project identifiers.',
       'Delete individual projects in Projects, model packs in Models, or all local projects here. Android Settings can clear all private app data. Exports outside the app are not removed.',
     ],
   },
   notices: {
     title: 'Third-party notices',
     paragraphs: [
-      'The executable uses React Native, React, react-native-safe-area-context, Sherpa-ONNX, ONNX Runtime, Apache Commons Compress, Google Mobile Ads, and Google UMP.',
+      'The executable uses React Native, React, react-native-safe-area-context, Sherpa-ONNX, ONNX Runtime, Apache Commons Compress, Google Mobile Ads, Google UMP, and Google Analytics for Firebase.',
       'The downloadable Spleeter and HT-Demucs models are MIT-licensed. The multilingual Whisper Tiny checkpoint is Apache-2.0. Only free/open-source model weights are used; FFmpeg is not included.',
       'See THIRD_PARTY_NOTICES.md in the project and release documentation for versions, immutable sources, checksums, and notices.',
     ],
@@ -48,9 +48,9 @@ const CONTENT = {
   status: {
     title: 'Release status',
     paragraphs: [
-      'Version 1.0 contains real local two/four/six-stem paths, native synchronized mixing, WAV/ZIP output, multilingual lyrics, storage controls, consent, and ads.',
+      'Version 1.0 contains real local two/four/six-stem paths, native synchronized mixing, WAV/M4A/ZIP output, multilingual lyrics, storage controls, consent, ads, and Firebase-linked monetization analytics.',
       'Emulator-verified: automatic Essential/Lyrics installation, picker/share input, native two-stem inference, project persistence, Whisper timestamps, lyric exports, UMP initialization, test banners, and capped test interstitials. The Advanced path compiles against ONNX Runtime 1.27.0; its high-memory physical-device test is still required.',
-      'Public release gates remain: foreground restart recovery, additional compressed audio encoders, capable-device Advanced/mixer QA, permanent production signing, and production AdMob/UMP/Play Console verification.',
+      'Public release gates remain: capable-device Advanced/mixer/M4A QA, MP3/FLAC export if still required, broader automated coverage, final screenshots, and production AdMob/UMP/Firebase/Play Console verification.',
     ],
   },
 };
@@ -123,7 +123,7 @@ export function SettingsScreen({palette}: {palette: Palette}) {
   const confirmClearTemporary = () => {
     Alert.alert(
       'Clear temporary exports?',
-      'Temporary custom-mix and ZIP files will be removed. Saved exports, source media, projects, model packs, and resumable model downloads remain untouched.',
+      'Temporary WAV, M4A, and ZIP export files will be removed. Saved exports, source media, projects, model packs, and resumable model downloads remain untouched.',
       [
         {text: 'Keep files', style: 'cancel'},
         {
