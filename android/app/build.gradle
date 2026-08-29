@@ -89,7 +89,7 @@ android {
         applicationId "com.oldalexhub.vocalremover"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode 2
         versionName "1.0"
         manifestPlaceholders = [admobAppId: "ca-app-pub-7831002909037560~4976913905"]
         buildConfigField "String", "ADMOB_BANNER_ID", '"ca-app-pub-7831002909037560/3200797806"'

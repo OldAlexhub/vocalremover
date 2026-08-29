@@ -227,7 +227,7 @@ export function SettingsScreen({palette}: {palette: Palette}) {
         </View>
         <View style={styles.versionRow}>
           <Text style={[styles.versionLabel, {color: palette.muted}]}>Vocal Remover</Text>
-          <Text style={[styles.versionValue, {color: palette.text}]}>1.0 · version code 1</Text>
+          <Text style={[styles.versionValue, {color: palette.text}]}>1.0 · version code 2</Text>
         </View>
       </ScrollView>
 

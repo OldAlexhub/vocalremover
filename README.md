@@ -6,7 +6,7 @@ Package: `com.oldalexhub.vocalremover`
 
 Play title: Vocal Remover: Stems & Lyrics
 
-Version: 1.0 (`versionCode` 1)
+Version: 1.0 (`versionCode` 2)
 
 Minimum Android: API 24
 
