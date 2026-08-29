@@ -29,7 +29,7 @@ class AdsModule(private val context: ReactApplicationContext) : ReactContextBase
       promise.resolve(Arguments.createMap().apply {
         putString("consentStatus", AdsController.consentStatus())
         putBoolean("privacyOptionsRequired", AdsController.privacyOptionsRequired())
-        putBoolean("usingTestAds", BuildConfig.DEBUG)
+        putBoolean("usingTestAds", BuildConfig.USING_TEST_ADS)
       })
     }
   }

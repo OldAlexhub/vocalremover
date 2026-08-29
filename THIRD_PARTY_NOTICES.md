@@ -11,6 +11,8 @@ The following components are present in the current Vocal Remover build. Upstrea
 - ONNX Runtime 1.27.0, distributed in the Sherpa-ONNX 1.13.4 Android artifact — MIT — https://github.com/microsoft/onnxruntime
 - Apache Commons Compress 1.28.0 — Apache-2.0 — https://commons.apache.org/proper/commons-compress/
 
+The waveform display, mixer, WAV writer, ZIP writer, and code-native navigation icons are implemented in this repository; no additional waveform, ZIP, or icon-font library is distributed.
+
 ## Downloadable open-source model packs
 
 ### Spleeter two-stem FP16
@@ -33,15 +35,26 @@ The following components are present in the current Vocal Remover build. Upstrea
 - Decoder SHA-256: `d2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925`
 - Tokens SHA-256: `b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126`
 
+### HT-Demucs 6s FP16 weights
+
+- Upstream model family: Demucs/HT-Demucs
+- ONNX conversion/distribution: StemSplitio `htdemucs-6s-onnx`
+- Model repository license: MIT
+- Immutable revision: `49df9b6989cf2150840ea65b0bef77a2e471b678`
+- URL: https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx?download=true
+- File size: 136,428,532 bytes
+- SHA-256: `7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869`
+- Output order recorded by the model repository: drums, bass, other, vocals, guitar, piano
+
 Only free/open-source model weights are used. There is no paid model API or cloud inference.
 
 ## Google advertising dependencies
 
-- Google Mobile Ads SDK 25.4.0
-- Google User Messaging Platform SDK 4.0.0
+- Google Mobile Ads SDK 24.9.0
+- Google User Messaging Platform SDK 3.2.0
 
 These advertising SDKs are Google services governed by Google's developer/service terms; they are not machine-learning models and are not represented as open-source models. They are included solely for the application's advertising-supported distribution.
 
 ## Not included
 
-The build does not distribute FFmpeg, Open-Unmix weights, Demucs weights, an icon font/library, or a cloud speech SDK.
+The build does not distribute FFmpeg, Open-Unmix weights, an icon font/library, or a cloud speech SDK.

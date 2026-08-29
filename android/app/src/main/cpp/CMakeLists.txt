@@ -9,6 +9,7 @@ include(${REACT_ANDROID_DIR}/cmake-utils/ReactNative-application.cmake)
 
 add_library(
   vocalremover_inference SHARED
+  inference/advanced_inference.cpp
   inference/vocalremover_inference.cpp
   inference/lyrics_inference.cpp)
 

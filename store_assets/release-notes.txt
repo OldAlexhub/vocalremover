@@ -1,0 +1,12 @@
+Version 1.0
+
+- Local two-, four-, and six-stem separation with free/open-source models
+- Automatic first-launch installation of Essential and Lyrics packs
+- Optional capability-checked Advanced model pack
+- Foreground processing, screen-off execution, and safe job restart/discard recovery
+- Synchronized Stem Studio with mute, solo, volume, balance, speed, and loops
+- Custom WAV mix and stems-plus-lyrics ZIP export
+- Local multilingual lyric detection, editing, and TXT/LRC/SRT export
+- Project/storage controls, cache cleanup, preference reset, and metadata export
+- Android picker and share-sheet import
+- Consent-aware ads with safe bottom navigation and banner placement

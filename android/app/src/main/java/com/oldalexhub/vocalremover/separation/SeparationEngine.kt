@@ -14,10 +14,13 @@ object SeparationEngine {
     val id: String,
     val name: String,
     val createdAt: Long,
-    val vocalsPath: String,
-    val instrumentalPath: String,
+    val mode: String,
+    val stems: LinkedHashMap<String, String>,
     val sampleRate: Int,
-  )
+  ) {
+    val vocalsPath: String get() = stems.getValue("vocals")
+    val instrumentalPath: String? get() = stems["instrumental"]
+  }
 
   init {
     System.loadLibrary("vocalremover_inference")
@@ -78,7 +81,7 @@ object SeparationEngine {
 
       val createdAt = System.currentTimeMillis()
       val metadata = JSONObject()
-        .put("schemaVersion", 1)
+        .put("schemaVersion", 2)
         .put("id", id)
         .put("name", displayName)
         .put("createdAt", createdAt)
@@ -86,6 +89,7 @@ object SeparationEngine {
         .put("modelPack", ModelManager.PACK_ID)
         .put("runtimeVersion", ModelManager.RUNTIME_VERSION)
         .put("sampleRate", 44_100)
+        .put("stems", JSONObject().put("vocals", "vocals.wav").put("instrumental", "instrumental.wav"))
         .put("vocals", "vocals.wav")
         .put("instrumental", "instrumental.wav")
       writeAtomically(File(staging, "project.json"), metadata.toString(2))
@@ -95,8 +99,11 @@ object SeparationEngine {
         id,
         displayName,
         createdAt,
-        File(completed, "vocals.wav").absolutePath,
-        File(completed, "instrumental.wav").absolutePath,
+        "2-stem",
+        linkedMapOf(
+          "vocals" to File(completed, "vocals.wav").absolutePath,
+          "instrumental" to File(completed, "instrumental.wav").absolutePath,
+        ),
         44_100,
       )
     } finally {

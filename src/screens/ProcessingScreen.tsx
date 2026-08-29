@@ -1,22 +1,24 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, StyleSheet, Text, View} from 'react-native';
+import {Alert, PermissionsAndroid, Platform, StyleSheet, Text, View} from 'react-native';
 
 import {AppButton} from '../components/AppButton';
 import {
   cancelSeparation,
   onSeparationProgress,
-  startTwoStem,
+  startSeparation,
 } from '../native/Separation';
 import {layout} from '../theme';
-import type {ImportedMedia, Palette, SeparationProgress, SeparationProject} from '../types';
+import type {ImportedMedia, Palette, SeparationMode, SeparationProgress, SeparationProject} from '../types';
 
 export function ProcessingScreen({
   media,
+  mode,
   palette,
   onComplete,
   onCancel,
 }: {
   media: ImportedMedia;
+  mode: SeparationMode;
   palette: Palette;
   onComplete: (project: SeparationProject) => void;
   onCancel: () => void;
@@ -37,17 +39,24 @@ export function ProcessingScreen({
     try {
       subscription = onSeparationProgress(setProgress);
     } catch {
-      // startTwoStem reports a useful native-module error below.
+      // startSeparation reports a useful native-module error below.
     }
-    startTwoStem(media.uri, media.name)
+    startSeparation(media.uri, media.name, mode)
       .then(onComplete)
       .catch(reason => {
         const message = reason instanceof Error ? reason.message : 'On-device separation failed.';
         setError(message);
         setCancelling(false);
       });
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+      ).catch(() => {
+        // Android still exposes the active foreground task when notifications are denied.
+      });
+    }
     return () => subscription?.remove();
-  }, [media.name, media.uri, onComplete]);
+  }, [media.name, media.uri, mode, onComplete]);
 
   const cancel = () => {
     Alert.alert(
@@ -69,7 +78,7 @@ export function ProcessingScreen({
 
   return (
     <View style={[layout.screen, styles.screen, {backgroundColor: palette.background}]}>
-      <Text style={[layout.label, {color: palette.primary}]}>LOCAL TWO-STEM JOB</Text>
+      <Text style={[layout.label, {color: palette.primary}]}>LOCAL {mode.toUpperCase()} JOB</Text>
       <Text style={[layout.title, styles.title, {color: palette.text}]} numberOfLines={2}>{media.name}</Text>
 
       {error ? (

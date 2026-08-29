@@ -15,9 +15,9 @@ Selected audio is decoded locally. Source separation, language detection, and ly
 
 ## Model downloads
 
-The optional Spleeter and Whisper model packs are downloaded from static GitHub release URLs. A model request reveals ordinary network information such as the device's IP address and request metadata to GitHub and its delivery providers. The app verifies the exact archive size and SHA-256 checksum before extracting required files into app-private storage. Model downloads do not include the user's media or lyrics.
+The Essential Spleeter and Whisper Lyrics packs begin downloading automatically on first launch. They come from fixed Sherpa-ONNX GitHub release URLs. The optional Advanced HT-Demucs pack is downloaded only when the user requests it, from an immutable Hugging Face revision. A model request reveals ordinary network information such as the device's IP address and request metadata to the host and its delivery providers. The app verifies the exact file/archive size and SHA-256 checksum before atomically installing required files in app-private storage. Model downloads do not include the user's media or lyrics.
 
-Users can delete either model pack from the Models screen. A partial download is retained only to support resume and is removed after successful installation or model deletion.
+Users can delete each model pack from the Models screen. A partial download is retained only to support resume and is removed after successful installation or model deletion.
 
 ## Advertising and consent
 
@@ -33,7 +33,7 @@ App-private storage may contain:
 
 - downloaded model files and partial downloads;
 - imported/decoded working audio;
-- generated vocal and instrumental WAV files;
+- generated two-, four-, or six-stem WAV files;
 - generated and edited lyrics;
 - project metadata; and
 - advertising frequency-cap timestamps and consent state managed by Google UMP.
@@ -56,6 +56,10 @@ Users should process only media they own or are authorized to use. Users are res
 
 Stem separation and automatically generated lyrics can be inaccurate. Singing transcription is especially affected by vocal clarity, language, harmonies, effects, pronunciation, and recording quality. Generated lyrics should be reviewed and corrected; they are not guaranteed to match an authoritative lyric source.
 
-## Security and changes
+## Security
 
-No software can guarantee perfect security. Vocal Remover uses Android app-private storage, URI permissions, checksum-verified model downloads, bounded native processing, and atomic output/metadata writes. This policy, dependency list, advertising configuration, and Google Play disclosures must be reviewed before each release.
+No software can guarantee perfect security. Vocal Remover uses Android app-private storage, URI permissions, HTTPS model URLs, checksum-verified model downloads, bounded native processing, capability/storage checks, and atomic output/metadata writes.
+
+## Changes to this policy
+
+This policy may change when app features, SDKs, hosts, legal requirements, or advertising configuration change. The effective date will be updated when a revised policy is published. This policy, the dependency list, advertising configuration, and Google Play disclosures must be reviewed before each release.

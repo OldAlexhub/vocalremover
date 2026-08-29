@@ -32,6 +32,8 @@ export type ModelStatus = {
   archiveSha256: string;
   runtimeVersion: string;
   error: string | null;
+  capable?: boolean;
+  capabilityMessage?: string;
 };
 
 export type ModelDownloadProgress = {
@@ -47,12 +49,27 @@ export type SeparationProgress = {
   message: string;
 };
 
+export type RecoverableSeparationJob = {
+  sourceUri: string;
+  displayName: string;
+  mode: SeparationMode;
+  status: 'interrupted' | 'failed';
+  stage: string;
+  progress: number;
+  message: string;
+  startedAt: number;
+  updatedAt: number;
+  error: string | null;
+};
+
 export type SeparationProject = {
   id: string;
   name: string;
   createdAt: number;
+  mode: SeparationMode;
+  stems: Record<string, string>;
   vocalsPath: string;
-  instrumentalPath: string;
+  instrumentalPath: string | null;
   sampleRate: number;
 };
 

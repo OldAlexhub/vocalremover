@@ -1,10 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {Alert, Image, ScrollView, StyleSheet, Text, View} from 'react-native';
 
 import {AppButton} from '../components/AppButton';
 import {pickMedia} from '../native/MediaTools';
-import {getModelStatus} from '../native/Separation';
-import {getLyricsModelStatus} from '../native/Lyrics';
+import {useModelBootstrapState} from '../services/ModelBootstrap';
 import {layout} from '../theme';
 import type {ImportedMedia, Palette} from '../types';
 
@@ -16,17 +15,9 @@ export function HomeScreen({
   onImport: (media: ImportedMedia) => void;
 }) {
   const [picking, setPicking] = useState(false);
-  const [twoStemReady, setTwoStemReady] = useState(false);
-  const [lyricsReady, setLyricsReady] = useState(false);
-
-  useEffect(() => {
-    getModelStatus()
-      .then(status => setTwoStemReady(status.valid))
-      .catch(() => setTwoStemReady(false));
-    getLyricsModelStatus()
-      .then(status => setLyricsReady(status.valid))
-      .catch(() => setLyricsReady(false));
-  }, []);
+  const modelState = useModelBootstrapState();
+  const twoStemReady = modelState.separationStatus?.valid === true;
+  const lyricsReady = modelState.lyricsStatus?.valid === true;
 
   const handleImport = async () => {
     try {
@@ -114,13 +105,13 @@ export function HomeScreen({
         />
         <StatusRow
           label="Stem separation runtime"
-          value={twoStemReady ? '2-stem ready' : 'Download required'}
+          value={twoStemReady ? '2-stem ready' : modelState.activePack === 'separation' ? 'Installing' : 'Preparing'}
           color={twoStemReady ? palette.success : palette.warning}
           textColor={palette.text}
         />
         <StatusRow
           label="Lyrics transcription runtime"
-          value={lyricsReady ? 'Ready' : 'Download required'}
+          value={lyricsReady ? 'Ready' : modelState.activePack === 'lyrics' ? 'Installing' : 'Queued'}
           color={lyricsReady ? palette.success : palette.warning}
           textColor={palette.text}
           last
@@ -128,8 +119,8 @@ export function HomeScreen({
       </View>
       <Text style={[styles.honesty, {color: palette.muted}]}>
         {twoStemReady && lyricsReady
-          ? 'Real two-stem separation and multilingual lyric transcription are available locally. Four/six-stem modes remain hidden until equally well-licensed models are integrated.'
-          : 'Install the free, open-source model packs from Models to enable local separation and lyrics.'}
+          ? 'Real two-stem separation and multilingual lyric transcription are ready locally. Optional four/six-stem processing is available through the verified Advanced model pack on capable 64-bit devices.'
+          : 'The free, open-source Essential and Lyrics packs install automatically. Open Models to view progress, retry, cancel, or manage storage.'}
       </Text>
     </ScrollView>
   );

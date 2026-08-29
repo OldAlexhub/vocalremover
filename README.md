@@ -1,81 +1,172 @@
 # Vocal Remover
 
-Vocal Remover is an Android-only Bare React Native application for local two-stem separation and synchronized lyric transcription. Audio inference runs on the device after the user downloads the required free, open-source model packs. No application backend or account is used.
+Vocal Remover is an Android-only Bare React Native app by Old Alex Hub. It separates locally selected audio into two, four, or six stems, mixes synchronized WAV stems, and generates editable multilingual lyrics from the isolated vocal track. Model inference runs on the device with free/open-source weights; there is no account, subscription, credit system, or application backend.
 
-This repository is a buildable engineering recovery build. The implemented two-stem and lyrics paths are real and emulator-verified, but the original brief contains additional studio and release requirements that still block Google Play publication.
+Package: `com.oldalexhub.vocalremover`
 
-## Implemented and verified
+Play title: Vocal Remover: Stems & Lyrics
 
-- Android system-picker and share-sheet audio/video import
-- Native media probing and clear unsupported-media errors
-- Resumable, cancellable model downloads with storage checks, exact sizes, SHA-256 verification, safe extraction, and atomic installation
-- Local Spleeter two-stem inference through Sherpa-ONNX and ONNX Runtime
-- Segmented processing with overlap/crossfade, cancellation, clipping protection, and atomic 44.1 kHz stereo WAV outputs
-- Local project persistence and project reopening
-- Vocal and instrumental WAV save/share flows
-- Multilingual Whisper Tiny INT8 transcription of the isolated vocal stem
-- Automatic language detection plus two/three-letter manual language override
-- Real Whisper segment timestamps with overlap validation
-- Unicode/RTL-capable lyrics editing, exact start/end editing, replay, looping, speed control, split, merge, insert, delete, instrumental markers, undo/redo, and search/replace
-- TXT, LRC, and SRT generation and Android document export
-- Google UMP consent initialization, adaptive banners, test/production ID separation, and capped natural-break interstitials
-- Custom code-native tab icons and Android system-bar-safe navigation
-- TypeScript, ESLint, Jest, Kotlin, C++, and Android build verification
+Version: 1.0 (`versionCode` 1)
 
-## Deliberately unavailable
+Minimum Android: API 24
 
-The UI does not claim these unfinished features are ready:
+## Implemented features
 
-- Four-stem and six-stem model inference
-- A synchronized multi-stem mixer and custom mix export
-- MP3, AAC/M4A, FLAC, and ZIP output encoding
-- Foreground/recoverable long-running jobs and complete thermal/capability controls
-- Complete project deletion/storage management
-- Final Google Play listing assets, signed release verification, production AdMob serving, and production consent-message dashboard verification
+- Android document-picker and share-sheet audio/video import
+- Native media probing with duration, size, sample rate, channel, audio/video, and format validation
+- Automatic first-launch installation of the Essential and Lyrics model packs
+- Resumable/cancellable downloads, storage checks, exact byte counts, SHA-256 verification, partial files, corruption removal, and atomic model installation
+- Local segmented Spleeter two-stem inference with crossfaded boundaries
+- Optional capability-checked HT-Demucs 6s ONNX model for real four- and six-stem inference
+- Four-stem output: vocals, drums, bass, and other (other combines the model's residual, guitar, and piano channels)
+- Six-stem output: vocals, drums, bass, guitar, piano, and other
+- Atomic 44.1 kHz stereo PCM WAV stem output and versioned project metadata
+- Native single-clock synchronized Stem Studio playback
+- Accurate seek/pause/resume, mute, solo, per-stem volume and balance, master gain, speed, looping, waveform cursors, preset save, clipping protection, and custom WAV rendering
+- Individual stem save/share and all-stems-plus-lyrics ZIP export
+- Multilingual Whisper Tiny INT8 transcription of isolated vocals with real language detection and timestamps
+- Unicode/RTL lyrics editing, exact timestamp editing, replay/loop, split, merge, insert, delete, instrumental markers, undo/redo, search, and replace
+- TXT, LRC, and SRT generation through Android's Storage Access Framework
+- Project history and model deletion controls
+- Foreground processing notification, screen-off execution, atomic job records, and safe restart/discard recovery after interruption
+- Storage reporting, selected/all-project deletion, temporary/waveform cleanup, metadata JSON export, and preference reset controls
+- Google UMP, adaptive AdMob banners, debug/test ID isolation, and capped natural-break interstitials
+- Code-native custom tab icons and bottom safe-area handling above Android gesture/three-button navigation
 
-Do not publish this build as the complete product described by the original brief. See [`release-readiness.json`](release-readiness.json).
+## Current production gates
+
+The repository builds and its core two-stem, transcription, model-bootstrap, ad, and navigation flows have been emulator-tested. The four/six-stem native path is compiled against the matching ONNX Runtime 1.27.0 API and has conservative device checks, but the available 2 GB test emulator is intentionally ineligible for its approximately 1.1 GB runtime memory requirement.
+
+Before a public Play release, complete the remaining items recorded in `release-readiness.json`: additional compressed audio encoders beyond WAV/ZIP, physical capable-device end-to-end testing of the Advanced model and mixer, expanded automated/instrumentation coverage, final store screenshots, and production UMP/AdMob dashboard verification. The permanent production identity and signed version 1.0 APK/AAB are now created and verified.
 
 ## Architecture
 
-- `App.tsx` — route shell, safe-area-aware tabs, and one persistent ad slot
-- `src/screens` — import, setup, processing, result, models, projects, settings, and lyrics editor screens
-- `src/native` — typed React Native boundaries for media, separation, lyrics, and ads
-- `src/utils/lyrics.ts` — validated Unicode TXT/LRC/SRT serializers
-- `android/.../separation` — model manager, Android decoder, segmented separation engine, project persistence, and WAV export
-- `android/.../lyrics` — Whisper model manager, native transcription orchestration, lyrics persistence/export, and line playback
-- `android/.../ads` — UMP, Mobile Ads initialization, adaptive banner manager, retry behavior, and interstitial caps
-- `android/app/src/main/cpp/inference` — C++ Spleeter and Whisper inference without PCM transfer over the JavaScript bridge
-- `src/images/logo.png` — canonical in-app logo; the launcher copy is `res/drawable-nodpi/app_logo.png`
+- `App.tsx` — route shell, automatic model bootstrap, safe-area tabs, and persistent ad slot
+- `src/screens` — import, setup, processing, projects, results, Stem Studio, lyrics, models, and settings
+- `src/native` — typed React Native boundaries for media, separation, lyrics, studio, and ads
+- `src/services/ModelBootstrap.ts` — one-per-process sequential first-launch installation state
+- `src/utils` — media estimates plus validated Unicode TXT/LRC/SRT serializers
+- `android/.../media` — Android picker/share intake and native media probing
+- `android/.../separation` — downloads, decoding, device checks, two/four/six-stem orchestration, project persistence, and stem save/share
+- `android/.../studio` — synchronized `AudioTrack` mixer, waveform peaks, preset validation, WAV rendering, and ZIP packaging
+- `android/.../lyrics` — Whisper installation, transcription, language/timestamp handling, playback, persistence, and export
+- `android/.../ads` — UMP, banner rendering, retry behavior, and persistent interstitial caps
+- `android/app/src/main/cpp/inference` — Spleeter, HT-Demucs/ONNX Runtime, and Whisper native inference without large PCM transfer over the JavaScript bridge
+- `src/images/logo.png` — canonical logo used by the app and release packager
 
-## Verified model packs
+## Free/open-source model packs
 
-| Pack | Download | Installed files | Archive SHA-256 | License |
-|---|---:|---:|---|---|
-| Spleeter 2-stem FP16 | 35,271,738 bytes | 39,362,041 bytes | `d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2` | MIT |
-| Whisper Tiny multilingual INT8 | 116,204,861 bytes | 103,609,903 bytes | `c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1` | Apache-2.0 checkpoint |
+| Pack | Installation | Download bytes | SHA-256 | License |
+|---|---|---:|---|---|
+| Spleeter two-stem FP16 | automatic | 35,271,738 | `d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2` | MIT |
+| Whisper Tiny multilingual INT8 | automatic | 116,204,861 | `c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1` | Apache-2.0 checkpoint |
+| HT-Demucs 6s FP16 weights | manual/optional | 136,428,532 | `7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869` | MIT |
 
-Both packs are downloaded from versioned/immutable Sherpa-ONNX GitHub release assets. Each extracted ONNX/token file is checked independently before atomic installation. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for sources and license records.
+The Advanced URL is pinned to Hugging Face revision `49df9b6989cf2150840ea65b0bef77a2e471b678`. See `THIRD_PARTY_NOTICES.md` for source URLs, runtime versions, and license records. No paid or closed model API is used.
 
-## Requirements and verification
+## Development setup
+
+Requirements:
 
 - Node.js 22.11 or newer
-- Android SDK/compile API 36
-- Android Studio JBR or another compatible JDK 21
-- Android API 24 or newer
+- npm and the pinned `package-lock.json`
+- Android SDK with compile API 36, platform tools, and build tools
+- Android Studio JBR or a compatible JDK 21
+- CMake 3.22.1 and Android NDK 27.x
 
 ```powershell
-npm install
+npm ci
 npm run typecheck
 npm run lint
 npm test -- --runInBand
-cd android
-./gradlew.bat app:assembleDebug
+npm start
 ```
 
-Debug builds use Google's official sample AdMob app/ad-unit IDs. Release builds are configured with the supplied production IDs. Local audio features never wait for an ad to load or display.
+In another terminal:
 
-## Storage and privacy
+```powershell
+cd android
+.\gradlew.bat :app:assembleDebug
+```
 
-The app requests Internet access for AdMob, UMP, and optional model downloads. Selected media, decoded audio, stems, and generated lyrics remain local; they are not uploaded to an Old Alex Hub server. Large media and model files use app-private storage rather than AsyncStorage. Saving and sharing use Android's Storage Access Framework and temporary URI grants.
+For a standalone engineering APK with an embedded JavaScript bundle, all native ABIs, Android debug signing, and Google's official test ads:
 
-See [`PRIVACYPOLICY.md`](PRIVACYPOLICY.md) for the current behavior.
+```powershell
+cd android
+.\gradlew.bat :app:assembleSideload
+```
+
+The sideload variant is for installation and QA only. Never upload it to Google Play or distribute it as the production release.
+
+The Kotlin/C++ implementation uses the React Native-generated CMake application target plus a dedicated `vocalremover_inference` library. Native libraries are packaged for `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64`; Google Play delivery should be validated for the required 64-bit ABI before upload.
+
+## Media, storage, and exports
+
+Android's picker supplies a scoped content URI. Native code decodes supported audio tracks from MP3, WAV, M4A/AAC, FLAC, OGG/Opus, and audio-bearing MP4/MOV/MKV when a device codec is available. Unsupported or audio-less media returns a user-facing error.
+
+Large model and audio files are stored in app-private files/cache directories, never AsyncStorage. Stems and metadata are staged with partial names and renamed only after success. The original selected item is read-only and is never overwritten. Current audio output is synchronized 44.1 kHz stereo WAV; ZIP export can include all stems, lyrics, and a mix preset. Android's document picker chooses external save destinations and sharing grants temporary read access.
+
+## Lyrics behavior
+
+Transcription always uses the isolated vocal WAV. Whisper reports the language and timestamped segments; the UI does not fabricate confidence. Users can override the language and retranscribe. TXT, LRC, and SRT serializers reject negative/overlapping invalid timestamps and preserve Unicode, including right-to-left scripts. Singing transcription and stem isolation are not guaranteed to be exact.
+
+## Advertising and consent
+
+Debug builds use Google's documented sample identifiers. Release builds are configured with these production identifiers supplied for the app:
+
+- AdMob app ID: `ca-app-pub-7831002909037560~4976913905`
+- Adaptive banner unit: `ca-app-pub-7831002909037560/3200797806`
+- Interstitial unit: `ca-app-pub-7831002909037560/3088403151`
+
+UMP consent information is refreshed before Mobile Ads initialization. Ads do not gate processing or export. One adaptive banner occupies a reserved slot above app navigation. Interstitials appear only after successful natural breaks and are protected by persistent cooldown/daily caps. The production IDs, payment profile, app association, UMP message, regional behavior, and live serving must still be verified in the AdMob/Play dashboards.
+
+## Safe areas and Android navigation
+
+`SafeAreaProvider` wraps the app. The root applies the top inset, while a bottom `SafeAreaView` contains the reserved banner and custom tab bar. Content never relies on a hard-coded phone navigation height. `edgeToEdgeEnabled=false` is retained for predictable Android behavior and the lyrics editor uses `adjustResize` for keyboard safety.
+
+If the app navbar, bottom tabs, banner ads, sticky buttons, or bottom content appears behind the phone's native Android navigation bar, check the shared safe-area layout components. The app must use `SafeAreaProvider` from `react-native-safe-area-context`, bottom insets from `useSafeAreaInsets`, and content padding that accounts for the app navbar, banner ads, and Android system navigation area.
+
+## Release automation
+
+Run the standard-library-only script from the parent workspace directory:
+
+```powershell
+python release.py --check-env
+python release.py
+```
+
+Supported commands:
+
+- `python release.py`
+- `python release.py --skip-build`
+- `python release.py --skip-screenshots`
+- `python release.py --screenshots-only`
+- `python release.py --clean`
+- `python release.py --no-clean`
+- `python release.py --generate-key-only`
+- `python release.py --check-env`
+- `python release.py --prepare-assets-only`
+
+The script discovers the inner React Native project, validates identity/docs/store assets/ads, locates Java and the Android SDK, writes `android/local.properties`, prepares signing when explicitly authorized, builds/verifies APK and AAB, optionally captures eight interactive screenshots, and creates the outer `releases/` structure with builds, branding, store assets, docs, signing notes, and diagnostics. `--prepare-assets-only` safely creates that support package without generating a signing key or claiming that production binaries exist.
+
+If the build fails with “ANDROID_HOME is not set” or “SDK location not found,” run:
+
+```powershell
+python release.py --check-env
+```
+
+`release.py` detects the Android SDK from Android Studio, writes `android/local.properties`, and sets `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the build process. If detection fails, install Android Studio and confirm the SDK exists under the normal Android SDK location.
+
+## Signing and Google Play upload
+
+The AAB is the normal Google Play upload artifact; the APK is useful for direct device testing. A release artifact must be signed. The first production signing identity for `com.oldalexhub.vocalremover` is permanent: back up the keystore and its passwords securely and never commit or place them in `releases/`. Losing the key can prevent future updates unless Play App Signing/key-upgrade procedures apply. If this package has ever been published, use its existing authorized key instead of generating a new identity.
+
+`android/keystore/keystore.properties`, keystores, and secrets are gitignored. Debug signing remains separate. Before uploading, verify the signed AAB, 16 KB compatibility, Play App Signing choice, target API, Data safety form, privacy-policy URL, ads declaration, content rating, target audience, app access, store assets, and testing-track requirements.
+
+The release package includes only the safe public upload certificate and its fingerprint report under `releases/signing-info`. The private keystore and password properties remain exclusively under the ignored `android/keystore` directory and must be backed up together in encrypted storage.
+
+## Privacy and notices
+
+The app requests Internet access for ads, consent, and static model downloads. Selected media and generated lyrics are not uploaded to an Old Alex Hub processing server. Google advertising SDKs and model hosts still receive the network/device information described in `PRIVACYPOLICY.md`. Model deletion and project/data controls must match the final Play Data safety declaration.
+
+See `PRIVACYPOLICY.md`, `THIRD_PARTY_NOTICES.md`, `store_assets/`, and `release-readiness.json` before any release.

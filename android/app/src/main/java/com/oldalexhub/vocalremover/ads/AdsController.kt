@@ -49,7 +49,7 @@ object AdsController {
     readinessListeners += onComplete
     if (initializationStarted) return
     initializationStarted = true
-    if (BuildConfig.DEBUG) Log.i(TAG, "Debug build: Google test ad units are active; production units will not be requested.")
+    if (BuildConfig.USING_TEST_ADS) Log.i(TAG, "Engineering build: Google test ad units are active; production units will not be requested.")
 
     val consent = UserMessagingPlatform.getConsentInformation(activity)
     consentInformation = consent

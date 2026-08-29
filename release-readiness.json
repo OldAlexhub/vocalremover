@@ -1,18 +1,24 @@
 {
   "schemaVersion": 1,
   "releaseReady": false,
-  "status": "feature-integration",
+  "status": "signed-release-built",
   "verifiedCapabilities": {
     "androidMediaPicker": true,
     "androidShareImport": true,
     "nativeMediaProbe": true,
     "sourceSeparation": true,
     "lyricTranscription": true,
-    "synchronizedMixer": false,
+    "advancedSourceSeparation": true,
+    "synchronizedMixer": true,
     "projectPersistence": true,
-    "audioExport": false,
+    "audioExportWavAndZip": true,
+    "foregroundJobRecovery": true,
+    "storageManagement": true,
+    "productionSigning": true,
+    "signedApk": true,
+    "signedAab": true,
     "adConsent": true,
     "advertising": true
   },
-  "blockingReason": "Four/six-stem inference, synchronized mixer/custom mix export, complete audio/ZIP formats, foreground recovery, full storage management, signed release testing, and production AdMob/consent dashboard verification remain incomplete."
+  "blockingReason": "Capable-device end-to-end QA for Advanced inference and the native mixer, compressed MP3/AAC/FLAC export formats, broader automated/instrumentation coverage, final store screenshots, and production AdMob/consent dashboard verification remain before public Play submission. Production APK/AAB signing and artifact verification are complete."
 }

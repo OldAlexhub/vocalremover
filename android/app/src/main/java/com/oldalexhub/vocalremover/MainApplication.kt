@@ -10,6 +10,7 @@ import com.oldalexhub.vocalremover.media.MediaToolsPackage
 import com.oldalexhub.vocalremover.ads.AdsPackage
 import com.oldalexhub.vocalremover.lyrics.LyricsPackage
 import com.oldalexhub.vocalremover.separation.SeparationPackage
+import com.oldalexhub.vocalremover.studio.StudioPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -22,6 +23,7 @@ class MainApplication : Application(), ReactApplication {
           add(AdsPackage())
           add(LyricsPackage())
           add(SeparationPackage())
+          add(StudioPackage())
         },
     )
   }

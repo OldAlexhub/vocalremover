@@ -8,8 +8,12 @@ import type {Palette, SeparationProject} from '../types';
 
 type ActiveAction = `${'save' | 'share'}-${StemName}` | null;
 
-export function ResultScreen({project, palette, onDone, onOpenLyrics}: {project: SeparationProject; palette: Palette; onDone: () => void; onOpenLyrics: () => void}) {
+export function ResultScreen({project, palette, onDone, onOpenLyrics, onOpenStudio}: {project: SeparationProject; palette: Palette; onDone: () => void; onOpenLyrics: () => void; onOpenStudio: () => void}) {
   const [active, setActive] = useState<ActiveAction>(null);
+  const stems = Object.entries(project.stems ?? {
+    vocals: project.vocalsPath,
+    ...(project.instrumentalPath ? {instrumental: project.instrumentalPath} : {}),
+  }) as Array<[StemName, string]>;
 
   const save = async (stem: StemName) => {
     setActive(`save-${stem}`);
@@ -36,14 +40,20 @@ export function ResultScreen({project, palette, onDone, onOpenLyrics}: {project:
 
   return (
     <ScrollView style={[layout.screen, {backgroundColor: palette.background}]} contentContainerStyle={layout.scrollContent}>
-      <Text style={[layout.label, {color: palette.success}]}>TWO-STEM PROJECT</Text>
+      <Text style={[layout.label, {color: palette.success}]}>{project.mode.toUpperCase()} PROJECT</Text>
       <Text style={[layout.title, styles.title, {color: palette.text}]}>{project.name}</Text>
       <Text style={[layout.subtitle, {color: palette.muted}]}>Real, synchronized 44.1 kHz WAV stems generated locally.</Text>
 
-      <StemCard title="Vocals" stem="vocals" path={project.vocalsPath} active={active} palette={palette} onSave={save} onShare={share} />
-      <StemCard title="Instrumental" stem="instrumental" path={project.instrumentalPath} active={active} palette={palette} onSave={save} onShare={share} />
+      {stems.map(([stem, path]) => (
+        <StemCard key={stem} title={stemLabel(stem)} stem={stem} path={path} active={active} palette={palette} onSave={save} onShare={share} />
+      ))}
 
       <Text style={[styles.safety, {color: palette.muted}]}>Saving creates a new copy through Android’s document picker. Sharing grants temporary read access. Neither action overwrites the imported source.</Text>
+      <View style={[layout.card, styles.lyrics, {backgroundColor: palette.surface, borderColor: palette.border}]}>
+        <Text style={[styles.stemTitle, {color: palette.text}]}>Stem Studio</Text>
+        <Text style={[styles.lyricsCopy, {color: palette.muted}]}>Play every stem through one synchronized native mixer, adjust mute, solo, volume, balance, speed, and loop settings, then export the resulting mix.</Text>
+        <AppButton label="Open Stem Studio" onPress={onOpenStudio} palette={palette} style={styles.lyricsAction} />
+      </View>
       <View style={[layout.card, styles.lyrics, {backgroundColor: palette.surface, borderColor: palette.border}]}>
         <Text style={[styles.stemTitle, {color: palette.text}]}>Synchronized lyrics</Text>
         <Text style={[styles.lyricsCopy, {color: palette.muted}]}>Detect the language and transcribe this project’s isolated vocals locally, then edit and export TXT, LRC, or SRT.</Text>
@@ -85,6 +95,10 @@ function StemCard({
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'The Android output action failed.';
+}
+
+function stemLabel(stem: StemName): string {
+  return stem.charAt(0).toUpperCase() + stem.slice(1);
 }
 
 const styles = StyleSheet.create({

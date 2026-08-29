@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {
+  Alert,
   AppState,
   BackHandler,
   StatusBar,
@@ -25,6 +26,7 @@ import {ProcessingScreen} from './src/screens/ProcessingScreen';
 import {ResultScreen} from './src/screens/ResultScreen';
 import {SeparationSetupScreen} from './src/screens/SeparationSetupScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
+import {StemStudioScreen} from './src/screens/StemStudioScreen';
 import {consumeSharedMedia} from './src/native/MediaTools';
 import {
   AdBanner,
@@ -32,14 +34,20 @@ import {
   showInterstitialAtNaturalBreak,
 } from './src/native/Ads';
 import {colors} from './src/theme';
-import type {ImportedMedia, SeparationProject, TabName} from './src/types';
+import {startAutomaticModelInstall} from './src/services/ModelBootstrap';
+import {
+  discardRecoverableJob,
+  getRecoverableJob,
+} from './src/native/Separation';
+import type {ImportedMedia, SeparationMode, SeparationProject, TabName} from './src/types';
 
 type Route =
   | {name: 'tabs'}
   | {name: 'preview'; media: ImportedMedia}
   | {name: 'setup'; media: ImportedMedia}
-  | {name: 'processing'; media: ImportedMedia}
+  | {name: 'processing'; media: ImportedMedia; mode: SeparationMode}
   | {name: 'result'; project: SeparationProject}
+  | {name: 'studio'; project: SeparationProject}
   | {name: 'lyrics'; project: SeparationProject};
 
 const TABS: Array<{name: TabName; label: string}> = [
@@ -78,6 +86,10 @@ function AppShell() {
       setRoute({name: 'result', project: route.project});
       return true;
     }
+    if (route.name === 'studio') {
+      setRoute({name: 'result', project: route.project});
+      return true;
+    }
     if (route.name === 'result') {
       showTab('projects');
       return true;
@@ -88,6 +100,9 @@ function AppShell() {
   useEffect(() => {
     initializeAds().catch(() => {
       // Ads and consent must never block local app features.
+    });
+    startAutomaticModelInstall().catch(() => {
+      // Manual resume and recovery remain available from the Models tab.
     });
   }, []);
 
@@ -100,18 +115,62 @@ function AppShell() {
   }, [goBack]);
 
   useEffect(() => {
-    const checkForSharedMedia = () => {
+    let recoveryChecked = false;
+    const offerRecovery = () => {
+      if (recoveryChecked) return;
+      recoveryChecked = true;
+      getRecoverableJob()
+        .then(job => {
+          if (!job) return;
+          Alert.alert(
+            'Restart interrupted separation?',
+            `${job.displayName} stopped before a complete project was committed. Restarting begins safely from the original file; incomplete temporary stems are discarded.`,
+            [
+              {text: 'Not now', style: 'cancel'},
+              {
+                text: 'Discard job',
+                style: 'destructive',
+                onPress: () => {
+                  discardRecoverableJob().catch(() => {
+                    Alert.alert('Could not discard job', 'Reopen the app and try again.');
+                  });
+                },
+              },
+              {
+                text: 'Restart',
+                onPress: () => {
+                  discardRecoverableJob()
+                    .then(() => setRoute({
+                      name: 'processing',
+                      media: {uri: job.sourceUri, name: job.displayName, mimeType: null},
+                      mode: job.mode,
+                    }))
+                    .catch(() => {
+                      Alert.alert('Could not restart job', 'The saved source may no longer be available. Import it again from Home.');
+                    });
+                },
+              },
+            ],
+          );
+        })
+        .catch(() => {
+          // A damaged recovery record must not block a fresh import.
+        });
+    };
+    const checkForSharedMedia = (checkRecovery = false) => {
       consumeSharedMedia()
         .then(shared => {
           if (shared) {
             openPreview(shared);
+          } else if (checkRecovery) {
+            offerRecovery();
           }
         })
         .catch(() => {
           // The launcher flow remains usable if an invalid share intent arrives.
         });
     };
-    checkForSharedMedia();
+    checkForSharedMedia(true);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') {
         checkForSharedMedia();
@@ -157,7 +216,7 @@ function AppShell() {
           palette={palette}
           onBack={goBack}
           onOpenModels={() => showTab('models')}
-          onStart={() => setRoute({name: 'processing', media: route.media})}
+          onStart={mode => setRoute({name: 'processing', media: route.media, mode})}
         />
       );
     }
@@ -165,6 +224,7 @@ function AppShell() {
       return (
         <ProcessingScreen
           media={route.media}
+          mode={route.mode}
           palette={palette}
           onCancel={() => setRoute({name: 'setup', media: route.media})}
           onComplete={project => {
@@ -182,6 +242,7 @@ function AppShell() {
           palette={palette}
           onDone={() => showTab('projects')}
           onOpenLyrics={() => setRoute({name: 'lyrics', project: route.project})}
+          onOpenStudio={() => setRoute({name: 'studio', project: route.project})}
         />
       );
     }
@@ -192,6 +253,15 @@ function AppShell() {
           palette={palette}
           onBack={goBack}
           onOpenModels={() => showTab('models')}
+        />
+      );
+    }
+    if (route.name === 'studio') {
+      return (
+        <StemStudioScreen
+          project={route.project}
+          palette={palette}
+          onBack={goBack}
         />
       );
     }

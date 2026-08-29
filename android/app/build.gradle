@@ -93,6 +93,7 @@ android {
         manifestPlaceholders = [admobAppId: "ca-app-pub-7831002909037560~4976913905"]
         buildConfigField "String", "ADMOB_BANNER_ID", '"ca-app-pub-7831002909037560/3200797806"'
         buildConfigField "String", "ADMOB_INTERSTITIAL_ID", '"ca-app-pub-7831002909037560/3088403151"'
+        buildConfigField "boolean", "USING_TEST_ADS", "false"
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -fexceptions"
@@ -108,7 +109,7 @@ android {
         }
         release {
             if (keystorePropertiesFile.exists()) {
-                storeFile file("keystore/" + keystoreProperties['storeFile'])
+                storeFile rootProject.file("keystore/" + keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
@@ -121,6 +122,7 @@ android {
             manifestPlaceholders.admobAppId = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField "String", "ADMOB_BANNER_ID", '"ca-app-pub-3940256099942544/9214589741"'
             buildConfigField "String", "ADMOB_INTERSTITIAL_ID", '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField "boolean", "USING_TEST_ADS", "true"
         }
         release {
             if (keystorePropertiesFile.exists()) {
@@ -128,6 +130,18 @@ android {
             }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+        // Standalone engineering artifact: release-like JS/native packaging,
+        // Android debug certificate, and Google's official test ads.
+        sideload {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+            manifestPlaceholders.admobAppId = "ca-app-pub-3940256099942544~3347511713"
+            manifestPlaceholders.usesCleartextTraffic = "false"
+            buildConfigField "String", "ADMOB_BANNER_ID", '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField "String", "ADMOB_INTERSTITIAL_ID", '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField "boolean", "USING_TEST_ADS", "true"
         }
     }
     externalNativeBuild {
