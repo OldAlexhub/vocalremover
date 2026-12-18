@@ -36,6 +36,7 @@ class LyricsModule(private val context: ReactApplicationContext) :
   private var pendingExport: PendingExport? = null
   private var player: MediaPlayer? = null
   private var playbackGeneration = 0
+  private var playbackEnded = false
 
   init {
     context.addActivityEventListener(this)
@@ -224,6 +225,56 @@ class LyricsModule(private val context: ReactApplicationContext) :
   }
 
   @ReactMethod
+  fun playLyricsTimeline(
+    projectId: String,
+    startMsValue: Double,
+    speedValue: Double,
+    promise: Promise,
+  ) {
+    executor.execute {
+      try {
+        val source = LyricsEngine.vocalsFile(context, projectId)
+        val startMs = startMsValue.toLong().coerceAtLeast(0)
+        val speed = speedValue.toFloat().coerceIn(0.5f, 1.5f)
+        context.runOnUiQueueThread {
+          startPlayback(source.absolutePath, startMs, Long.MAX_VALUE, speed, false, promise)
+        }
+      } catch (error: Exception) {
+        promise.reject("LYRICS_PLAYBACK_FAILED", error.message, error)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun pauseLyricsPlayback() {
+    mainHandler.post {
+      playbackEnded = false
+      player?.takeIf { it.isPlaying }?.pause()
+      emitPlaybackState()
+    }
+  }
+
+  @ReactMethod
+  fun resumeLyricsPlayback() {
+    mainHandler.post {
+      playbackEnded = false
+      player?.start()
+      emitPlaybackState()
+    }
+  }
+
+  @ReactMethod
+  fun seekLyricsPlayback(positionMs: Double) {
+    mainHandler.post {
+      val active = player ?: return@post
+      playbackEnded = false
+      val position = positionMs.toLong().coerceIn(0, active.duration.toLong())
+      seekPlayer(active, position)
+      emitPlaybackState()
+    }
+  }
+
+  @ReactMethod
   fun stopLyricsPlayback() {
     mainHandler.post { releasePlayback() }
   }
@@ -265,6 +316,7 @@ class LyricsModule(private val context: ReactApplicationContext) :
     promise: Promise,
   ) {
     releasePlayback()
+    playbackEnded = false
     val generation = ++playbackGeneration
     val mediaPlayer = MediaPlayer()
     player = mediaPlayer
@@ -277,6 +329,12 @@ class LyricsModule(private val context: ReactApplicationContext) :
       releasePlayback()
       true
     }
+    mediaPlayer.setOnCompletionListener {
+      if (generation == playbackGeneration) {
+        playbackEnded = true
+        emitPlaybackState()
+      }
+    }
     mediaPlayer.setOnPreparedListener { prepared ->
       if (generation != playbackGeneration) return@setOnPreparedListener
       val startMs = requestedStartMs.coerceAtMost((prepared.duration - 1).coerceAtLeast(0).toLong())
@@ -286,20 +344,12 @@ class LyricsModule(private val context: ReactApplicationContext) :
       }
       fun playRange() {
         if (generation != playbackGeneration) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-          prepared.seekTo(startMs, MediaPlayer.SEEK_CLOSEST)
-        } else {
-          @Suppress("DEPRECATION")
-          prepared.seekTo(startMs.toInt())
-        }
+        seekPlayer(prepared, startMs)
         prepared.start()
-        val delay = ((endMs - startMs) / speed).toLong().coerceAtLeast(1)
-        mainHandler.postDelayed({
-          if (generation != playbackGeneration) return@postDelayed
-          if (loop) playRange() else prepared.pause()
-        }, delay)
+        emitPlaybackState()
       }
       playRange()
+      schedulePlaybackUpdates(prepared, generation, startMs, endMs, loop)
       promiseSettled = true
       promise.resolve(null)
     }
@@ -317,11 +367,73 @@ class LyricsModule(private val context: ReactApplicationContext) :
     player?.runCatching { stop() }
     player?.release()
     player = null
+    playbackEnded = false
+  }
+
+  private fun seekPlayer(mediaPlayer: MediaPlayer, positionMs: Long) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      mediaPlayer.seekTo(positionMs, MediaPlayer.SEEK_CLOSEST)
+    } else {
+      @Suppress("DEPRECATION")
+      mediaPlayer.seekTo(positionMs.toInt())
+    }
+  }
+
+  private fun schedulePlaybackUpdates(
+    mediaPlayer: MediaPlayer,
+    generation: Int,
+    startMs: Long,
+    endMs: Long,
+    loop: Boolean,
+  ) {
+    mainHandler.post(object : Runnable {
+      override fun run() {
+        if (generation != playbackGeneration || player !== mediaPlayer) return
+        val position = mediaPlayer.currentPosition.toLong()
+        if (position >= endMs - 20) {
+          if (loop) {
+            seekPlayer(mediaPlayer, startMs)
+            mediaPlayer.start()
+          } else {
+            mediaPlayer.pause()
+            playbackEnded = true
+            emitPlaybackState()
+            return
+          }
+        }
+        emitPlaybackState()
+        if (generation == playbackGeneration && player === mediaPlayer) {
+          mainHandler.postDelayed(this, 80)
+        }
+      }
+    })
+  }
+
+  private fun emitPlaybackState() {
+    val active = player
+    emit("lyricsPlayback", Arguments.createMap().apply {
+      putDouble("positionMs", (active?.currentPosition ?: 0).toDouble())
+      putDouble("durationMs", (active?.duration ?: 0).toDouble())
+      putBoolean("playing", active?.isPlaying == true)
+      putBoolean(
+        "paused",
+        active != null && active.isPlaying.not() && !playbackEnded,
+      )
+    })
   }
 
   private fun statusMap(status: TranscriptionModelManager.Status) = Arguments.createMap().apply {
-    putString("id", TranscriptionModelManager.PACK_ID)
-    putString("name", TranscriptionModelManager.PACK_NAME)
+    putString("id", status.activePackId)
+    putString(
+      "name",
+      if (status.highAccuracyValid) {
+        TranscriptionModelManager.PACK_NAME
+      } else if (status.fallbackValid) {
+        TranscriptionModelManager.LEGACY_PACK_NAME
+      } else {
+        TranscriptionModelManager.PACK_NAME
+      },
+    )
     putBoolean("installed", status.installed)
     putBoolean("valid", status.valid)
     putDouble("downloadBytes", TranscriptionModelManager.ARCHIVE_BYTES.toDouble())
@@ -330,6 +442,14 @@ class LyricsModule(private val context: ReactApplicationContext) :
     putString("archiveSha256", TranscriptionModelManager.ARCHIVE_SHA256)
     putString("runtimeVersion", TranscriptionModelManager.RUNTIME_VERSION)
     putString("error", status.error)
+    putString(
+      "capabilityMessage",
+      when {
+        status.highAccuracyValid -> "Whisper Small high-accuracy transcription is active."
+        status.fallbackValid -> "Whisper Tiny fallback is active while the high-accuracy upgrade downloads."
+        else -> "Download Whisper Small for high-accuracy local lyrics."
+      },
+    )
   }
 
   private fun emit(name: String, payload: com.facebook.react.bridge.WritableMap) {

@@ -1,13 +1,7 @@
-Version 1.0
+Version 1.2.0
 
-- Local two-, four-, and six-stem separation with free/open-source models
-- Automatic first-launch installation of Essential and Lyrics packs
-- Optional capability-checked Advanced model pack
-- Foreground processing, screen-off execution, and safe job restart/discard recovery
-- Synchronized Stem Studio with mute, solo, volume, balance, speed, and loops
-- Lossless WAV and compact 192 kbps AAC-LC M4A stem/custom-mix export
-- WAV stems-plus-lyrics ZIP export and WAV sharing
-- Local multilingual lyric detection, editing, and TXT/LRC/SRT export
-- Project/storage controls, cache cleanup, preference reset, and metadata export
-- Android picker and share-sheet import
-- Consent-aware ads, Firebase-linked monetization analytics, and safe banner placement
+- Upgraded lyrics to Whisper Small for much better singing recognition
+- Added vocal conditioning, activity-based transcription, and hallucination cleanup
+- Improved lyric timing, playback, auto-scroll, tap-to-sync, nudges, and autosave
+- Fixed Stem Studio crashes from malformed or legacy mix presets
+- Added resilient synchronized mixing, waveform controls, and WAV/M4A/ZIP exports

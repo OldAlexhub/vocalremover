@@ -28,18 +28,22 @@ internal class NativeMixerEngine(
   fun update(next: MixConfig) {
     config.set(next)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      track?.playbackParams = PlaybackParams().setSpeed(next.speed)
+      track?.runCatching {
+        playbackParams = PlaybackParams().setSpeed(next.speed)
+      }?.onFailure { onError(it.message ?: "Android could not change playback speed.") }
     }
   }
 
   fun pause() {
     paused.set(true)
-    track?.pause()
+    track?.runCatching { pause() }
+      ?.onFailure { onError(it.message ?: "Android could not pause playback.") }
   }
 
   fun resume() {
     paused.set(false)
-    track?.play()
+    track?.runCatching { play() }
+      ?.onFailure { onError(it.message ?: "Android could not resume playback.") }
   }
 
   fun seek(positionMs: Long) {
@@ -136,7 +140,11 @@ internal class NativeMixerEngine(
       track = null
     } catch (error: Exception) {
       onError(error.message ?: "Native synchronized playback failed.")
+      onPosition(startMs, 0, false)
     } finally {
+      track?.runCatching { stop() }
+      track?.runCatching { release() }
+      track = null
       readers.forEach { it.close() }
     }
   }

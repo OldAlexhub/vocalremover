@@ -12,6 +12,7 @@ import com.facebook.react.modules.core.DeviceEventManagerModule
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -60,14 +61,17 @@ class StudioModule(private val context: ReactApplicationContext) :
           readers.forEach { it.close() }
         }
         val presetFile = File(project.directory, "mix-preset.json")
-        val preset = if (presetFile.isFile) presetFile.readText(Charsets.UTF_8) else defaultPreset(project.stems)
+        val preset = presetFile.takeIf(File::isFile)
+          ?.runCatching { MixConfig.parse(readText(Charsets.UTF_8), project.stems) }
+          ?.getOrNull()
+          ?: MixConfig.default(project.stems)
         val stems = JSONArray()
         project.stems.forEach { stem ->
           stems.put(JSONObject()
             .put("id", stem.id)
             .put("label", stem.label)
             .put("path", stem.file.absolutePath)
-            .put("waveform", WavTools.waveform(stem.file)))
+            .put("waveform", cachedWaveform(stem.file)))
         }
         promise.resolve(JSONObject()
           .put("projectId", projectId)
@@ -75,7 +79,7 @@ class StudioModule(private val context: ReactApplicationContext) :
           .put("sampleRate", sampleRate)
           .put("durationMs", frames * 1000 / sampleRate)
           .put("stems", stems)
-          .put("preset", JSONObject(preset))
+          .put("preset", preset.toJson(project.stems))
           .toString())
       } catch (error: Exception) {
         promise.reject("STUDIO_OPEN_FAILED", error.message, error)
@@ -112,9 +116,23 @@ class StudioModule(private val context: ReactApplicationContext) :
     }
   }
 
-  @ReactMethod fun pausePlayback() = mixer?.pause()
-  @ReactMethod fun resumePlayback() = mixer?.resume()
-  @ReactMethod fun seekPlayback(positionMs: Double) = mixer?.seek(positionMs.toLong())
+  // Keep these as explicit Unit/void methods. A nullable safe-call used as an
+  // expression body is compiled as kotlin.Unit?, which RN's TurboModule
+  // interop rejects while reflecting @ReactMethod methods.
+  @ReactMethod
+  fun pausePlayback() {
+    mixer?.pause()
+  }
+
+  @ReactMethod
+  fun resumePlayback() {
+    mixer?.resume()
+  }
+
+  @ReactMethod
+  fun seekPlayback(positionMs: Double) {
+    mixer?.seek(positionMs.toLong())
+  }
 
   @ReactMethod
   fun updateMix(projectId: String, configJson: String, promise: Promise) {
@@ -127,17 +145,20 @@ class StudioModule(private val context: ReactApplicationContext) :
     }
   }
 
-  @ReactMethod fun stopPlayback() = stopMixer()
+  @ReactMethod
+  fun stopPlayback() {
+    stopMixer()
+  }
 
   @ReactMethod
   fun saveMixPreset(projectId: String, configJson: String, promise: Promise) {
     executor.execute {
       try {
         val project = resolveProject(projectId)
-        MixConfig.parse(configJson, project.stems)
+        val config = MixConfig.parse(configJson, project.stems)
         val destination = File(project.directory, "mix-preset.json")
         val temporary = File(project.directory, ".mix-preset-${System.nanoTime()}.partial")
-        temporary.writeText(JSONObject(configJson).toString(2), Charsets.UTF_8)
+        temporary.writeText(config.toJson(project.stems).toString(2), Charsets.UTF_8)
         if (destination.exists() && !destination.delete()) error("The previous mix preset could not be replaced.")
         if (!temporary.renameTo(destination)) error("The mix preset could not be committed atomically.")
         promise.resolve(null)
@@ -230,9 +251,13 @@ class StudioModule(private val context: ReactApplicationContext) :
     }
   }
 
-  override fun onNewIntent(intent: Intent) = Unit
-  @ReactMethod fun addListener(eventName: String) = Unit
-  @ReactMethod fun removeListeners(count: Int) = Unit
+  override fun onNewIntent(intent: Intent) {}
+
+  @ReactMethod
+  fun addListener(eventName: String) {}
+
+  @ReactMethod
+  fun removeListeners(count: Int) {}
 
   override fun invalidate() {
     stopMixer()
@@ -275,20 +300,6 @@ class StudioModule(private val context: ReactApplicationContext) :
     return file
   }
 
-  private fun defaultPreset(stems: List<StemFile>): String = JSONObject()
-    .put("schemaVersion", 1)
-    .put("masterVolume", 1.0)
-    .put("speed", 1.0)
-    .put("loopEnabled", false)
-    .put("loopStartMs", 0)
-    .put("loopEndMs", Long.MAX_VALUE)
-    .put("stems", JSONObject().also { all ->
-      stems.forEach { stem ->
-        all.put(stem.id, JSONObject().put("volume", 1.0).put("pan", 0.0).put("mute", false).put("solo", false))
-      }
-    })
-    .toString()
-
   private fun openSaveDialog(file: File, name: String, mime: String, promise: Promise) {
     val activity = context.currentActivity ?: error("The Android activity is unavailable.")
     pendingExport = PendingExport(file, name, promise)
@@ -310,6 +321,41 @@ class StudioModule(private val context: ReactApplicationContext) :
   private fun temporaryExport(prefix: String, extension: String): File =
     File(context.cacheDir, "studio-exports").apply { mkdirs() }
       .resolve("$prefix-${System.nanoTime()}.$extension")
+
+  private fun cachedWaveform(stem: File): JSONArray {
+    val cacheRoot = File(context.cacheDir, "waveforms").apply { mkdirs() }
+    val digest = MessageDigest.getInstance("SHA-256")
+      .digest(stem.canonicalPath.toByteArray(Charsets.UTF_8))
+      .joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 0xff) }
+    val cacheFile = File(cacheRoot, "$digest.json")
+    runCatching {
+      if (cacheFile.isFile) {
+        val cached = JSONObject(cacheFile.readText(Charsets.UTF_8))
+        if (
+          cached.optLong("length", -1) == stem.length() &&
+          cached.optLong("modified", -1) == stem.lastModified()
+        ) {
+          cached.optJSONArray("values")?.let { return it }
+        }
+      }
+    }
+    val values = WavTools.waveform(stem)
+    runCatching {
+      val temporary = File(cacheRoot, ".$digest-${System.nanoTime()}.partial")
+      temporary.writeText(
+        JSONObject()
+          .put("schemaVersion", 1)
+          .put("length", stem.length())
+          .put("modified", stem.lastModified())
+          .put("values", values)
+          .toString(),
+        Charsets.UTF_8,
+      )
+      if (cacheFile.exists()) cacheFile.delete()
+      if (!temporary.renameTo(cacheFile)) temporary.delete()
+    }
+    return values
+  }
 
   private fun safeBase(value: String): String = value.substringBeforeLast('.')
     .replace(Regex("[\\\\/:*?\"<>|\\p{Cc}]"), "_")

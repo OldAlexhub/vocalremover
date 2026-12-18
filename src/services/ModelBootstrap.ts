@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   downloadEssentialModel,
@@ -8,9 +8,10 @@ import {
 import {
   downloadLyricsModel,
   getLyricsModelStatus,
+  HIGH_ACCURACY_LYRICS_MODEL_ID,
   onLyricsModelDownloadProgress,
 } from '../native/Lyrics';
-import type {ModelDownloadProgress, ModelStatus} from '../types';
+import type { ModelDownloadProgress, ModelStatus } from '../types';
 
 export type AutomaticModelPack = 'separation' | 'lyrics' | null;
 
@@ -38,7 +39,7 @@ let automaticAttempted = false;
 let running: Promise<void> | null = null;
 
 function publish(update: Partial<ModelBootstrapState>) {
-  state = {...state, ...update};
+  state = { ...state, ...update };
   listeners.forEach(listener => listener(state));
 }
 
@@ -65,15 +66,15 @@ export function useModelBootstrapState(): ModelBootstrapState {
 }
 
 export async function refreshModelBootstrapState(): Promise<ModelBootstrapState> {
-  publish({checking: true});
+  publish({ checking: true });
   try {
     const [separationStatus, lyricsStatus] = await Promise.all([
       getModelStatus(),
       getLyricsModelStatus(),
     ]);
-    publish({separationStatus, lyricsStatus, checking: false});
+    publish({ separationStatus, lyricsStatus, checking: false });
   } catch (error) {
-    publish({checking: false, error: message(error)});
+    publish({ checking: false, error: message(error) });
     throw error;
   }
   return state;
@@ -91,37 +92,40 @@ export function startAutomaticModelInstall(): Promise<void> {
 
   running = (async () => {
     const separationSubscription = onModelDownloadProgress(progress => {
-      publish({separationProgress: progress, activePack: 'separation'});
+      publish({ separationProgress: progress, activePack: 'separation' });
     });
     const lyricsSubscription = onLyricsModelDownloadProgress(progress => {
-      publish({lyricsProgress: progress, activePack: 'lyrics'});
+      publish({ lyricsProgress: progress, activePack: 'lyrics' });
     });
     try {
       await refreshModelBootstrapState();
       if (!state.separationStatus?.valid) {
-        publish({activePack: 'separation', error: null});
+        publish({ activePack: 'separation', error: null });
         try {
           const separationStatus = await downloadEssentialModel();
-          publish({separationStatus, separationProgress: null});
+          publish({ separationStatus, separationProgress: null });
         } catch (error) {
-          publish({error: `Essential model: ${message(error)}`});
+          publish({ error: `Essential model: ${message(error)}` });
         }
       }
 
-      if (!state.lyricsStatus?.valid) {
-        publish({activePack: 'lyrics'});
+      if (
+        !state.lyricsStatus?.valid ||
+        state.lyricsStatus.id !== HIGH_ACCURACY_LYRICS_MODEL_ID
+      ) {
+        publish({ activePack: 'lyrics' });
         try {
           const lyricsStatus = await downloadLyricsModel();
-          publish({lyricsStatus, lyricsProgress: null});
+          publish({ lyricsStatus, lyricsProgress: null });
         } catch (error) {
-          publish({error: `Lyrics model: ${message(error)}`});
+          publish({ error: `Lyrics model: ${message(error)}` });
         }
       }
       await refreshModelBootstrapState().catch(() => state);
     } finally {
       separationSubscription.remove();
       lyricsSubscription.remove();
-      publish({activePack: null, checking: false});
+      publish({ activePack: null, checking: false });
       running = null;
     }
   })();

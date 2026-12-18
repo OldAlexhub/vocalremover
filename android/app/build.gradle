@@ -89,8 +89,8 @@ android {
         applicationId "com.oldalexhub.vocalremover"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0"
+        versionCode 5
+        versionName "1.2.0"
         manifestPlaceholders = [admobAppId: "ca-app-pub-7831002909037560~4976913905"]
         buildConfigField "String", "ADMOB_BANNER_ID", '"ca-app-pub-7831002909037560/3200797806"'
         buildConfigField "String", "ADMOB_INTERSTITIAL_ID", '"ca-app-pub-7831002909037560/3088403151"'
@@ -163,6 +163,7 @@ dependencies {
     // 0.86.2 pins Kotlin 2.1. Keep this internally compatible 24.x/UMP pair.
     implementation("com.google.android.gms:play-services-ads:24.9.0")
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+    testImplementation("junit:junit:4.13.2")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

@@ -24,17 +24,21 @@ The waveform display, mixer, WAV writer, AAC-LC/M4A export pipeline, ZIP writer,
 - URL: https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/sherpa-onnx-spleeter-2stems-fp16.tar.bz2
 - Archive SHA-256: `d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2`
 
-### Whisper Tiny multilingual INT8
+### Whisper Small multilingual INT8
 
-- Upstream checkpoint: `openai/whisper-tiny`
+- Upstream checkpoint: `openai/whisper-small`
 - Checkpoint license: Apache-2.0, as recorded by the official OpenAI Hugging Face model repository
 - Original Whisper code: MIT
 - ONNX conversion/distribution source: Sherpa-ONNX
-- URL: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2
-- Archive SHA-256: `c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1`
-- Encoder SHA-256: `d24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434`
-- Decoder SHA-256: `d2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925`
+- Immutable conversion revision: `8f3c18b358db4d1f2fc1eae49d75cd20989e4309`
+- Repository: https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small
+- Encoder size: 112,442,483 bytes
+- Encoder SHA-256: `4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9`
+- Decoder size: 262,226,114 bytes
+- Decoder SHA-256: `acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee`
+- Tokens size: 816,730 bytes
 - Tokens SHA-256: `b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126`
+- The former Whisper Tiny INT8 pack remains usable only as a low-memory fallback after an app upgrade.
 
 ### HT-Demucs 6s FP16 weights
 

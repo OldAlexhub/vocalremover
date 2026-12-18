@@ -28,6 +28,15 @@ internal data class MixConfig(
   val loopEndMs: Long,
 ) {
   companion object {
+    fun default(available: List<StemFile>) = MixConfig(
+      stems = available.associate { it.id to StemMix() },
+      masterVolume = 1f,
+      speed = 1f,
+      loopEnabled = false,
+      loopStartMs = 0,
+      loopEndMs = Long.MAX_VALUE,
+    )
+
     fun parse(value: String, available: List<StemFile>): MixConfig {
       val json = JSONObject(value)
       val stemJson = json.optJSONObject("stems") ?: JSONObject()
@@ -40,16 +49,43 @@ internal data class MixConfig(
           solo = item.optBoolean("solo", false),
         )
       }
+      val loopEnabled = json.optBoolean("loopEnabled", false)
+      val loopStartMs = json.optLong("loopStartMs", 0).coerceAtLeast(0)
+      val loopEndMs = json.optLong("loopEndMs", Long.MAX_VALUE).coerceAtLeast(1)
+      require(!loopEnabled || loopEndMs > loopStartMs) {
+        "The loop end must be after the loop start."
+      }
       return MixConfig(
         stems = mixes,
         masterVolume = json.optDouble("masterVolume", 1.0).toFloat().coerceIn(0f, 1.5f),
         speed = json.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 1.5f),
-        loopEnabled = json.optBoolean("loopEnabled", false),
-        loopStartMs = json.optLong("loopStartMs", 0).coerceAtLeast(0),
-        loopEndMs = json.optLong("loopEndMs", Long.MAX_VALUE).coerceAtLeast(1),
+        loopEnabled = loopEnabled,
+        loopStartMs = loopStartMs,
+        loopEndMs = loopEndMs,
       )
     }
   }
+
+  fun toJson(available: List<StemFile>): JSONObject = JSONObject()
+    .put("schemaVersion", 1)
+    .put("masterVolume", masterVolume.toDouble())
+    .put("speed", speed.toDouble())
+    .put("loopEnabled", loopEnabled)
+    .put("loopStartMs", loopStartMs)
+    .put("loopEndMs", loopEndMs)
+    .put("stems", JSONObject().also { all ->
+      available.forEach { stem ->
+        val mix = stems[stem.id] ?: StemMix()
+        all.put(
+          stem.id,
+          JSONObject()
+            .put("volume", mix.volume.toDouble())
+            .put("pan", mix.pan.toDouble())
+            .put("mute", mix.mute)
+            .put("solo", mix.solo),
+        )
+      }
+    })
 }
 
 internal class Pcm16WavReader(val file: File) : AutoCloseable {
@@ -280,8 +316,21 @@ internal object WavTools {
   fun zipProject(project: File, stems: List<StemFile>, destination: File) {
     ZipOutputStream(destination.outputStream().buffered()).use { zip ->
       stems.forEach { stem -> addToZip(zip, stem.file, stem.file.name) }
-      listOf("lyrics.json", "lyrics.txt", "lyrics.lrc", "lyrics.srt", "mix-preset.json").forEach { name ->
-        File(project, name).takeIf(File::isFile)?.let { addToZip(zip, it, name) }
+      val lyricsFile = File(project, "lyrics.json")
+      val lyrics = lyricsFile.takeIf(File::isFile)?.let { file ->
+        addToZip(zip, file, file.name)
+        runCatching { JSONObject(file.readText(Charsets.UTF_8)) }.getOrNull()
+      }
+      listOf("txt", "lrc", "srt").forEach { format ->
+        val existing = File(project, "lyrics.$format")
+        if (existing.isFile) {
+          addToZip(zip, existing, existing.name)
+        } else if (lyrics != null) {
+          addTextToZip(zip, "lyrics.$format", formatLyrics(lyrics, format))
+        }
+      }
+      File(project, "mix-preset.json").takeIf(File::isFile)?.let {
+        addToZip(zip, it, it.name)
       }
     }
   }
@@ -290,6 +339,64 @@ internal object WavTools {
     zip.putNextEntry(ZipEntry(name))
     file.inputStream().buffered().use { it.copyTo(zip, 128 * 1024) }
     zip.closeEntry()
+  }
+
+  private fun addTextToZip(zip: ZipOutputStream, name: String, contents: String) {
+    zip.putNextEntry(ZipEntry(name))
+    zip.write(contents.toByteArray(Charsets.UTF_8))
+    zip.closeEntry()
+  }
+
+  private fun formatLyrics(document: JSONObject, format: String): String {
+    val lines = document.optJSONArray("lines") ?: JSONArray()
+    val values = (0 until lines.length()).mapNotNull(lines::optJSONObject)
+    val display: (JSONObject) -> String = { line ->
+      val text = line.optString("text", "").trim()
+      if (line.optBoolean("instrumental", false) && text.isBlank()) "[Instrumental]" else text
+    }
+    return when (format) {
+      "lrc" -> buildList {
+        add("[ti:${escapeLrc(document.optString("title", "Lyrics"))}]")
+        document.optString("artist", "").takeIf(String::isNotBlank)?.let { add("[ar:${escapeLrc(it)}]") }
+        document.optString("album", "").takeIf(String::isNotBlank)?.let { add("[al:${escapeLrc(it)}]") }
+        add("[la:${document.optString("languageCode", "und")}]")
+        add("[by:Vocal Remover - Old Alex Hub]")
+        values.forEach { line -> add("[${lrcTime(line.optLong("startMs"))}]${display(line)}") }
+      }.joinToString("\n", postfix = "\n")
+      "srt" -> values.mapIndexed { index, line ->
+        "${index + 1}\n${srtTime(line.optLong("startMs"))} --> ${srtTime(line.optLong("endMs"))}\n${display(line)}"
+      }.joinToString("\n\n", postfix = "\n")
+      else -> buildList {
+        add(document.optString("title", "Lyrics"))
+        document.optString("artist", "").takeIf(String::isNotBlank)?.let { add("Artist: $it") }
+        add("Language: ${document.optString("languageCode", "und")}")
+        add("")
+        values.forEach { add(display(it)) }
+      }.joinToString("\n", postfix = "\n")
+    }
+  }
+
+  private fun escapeLrc(value: String) = value.replace(']', ')').replace('\n', ' ').trim()
+
+  private fun lrcTime(milliseconds: Long): String {
+    val hundredths = milliseconds.coerceAtLeast(0) / 10
+    return "%02d:%02d.%02d".format(
+      java.util.Locale.ROOT,
+      hundredths / 6000,
+      hundredths % 6000 / 100,
+      hundredths % 100,
+    )
+  }
+
+  private fun srtTime(milliseconds: Long): String {
+    val value = milliseconds.coerceAtLeast(0)
+    return "%02d:%02d:%02d,%03d".format(
+      java.util.Locale.ROOT,
+      value / 3_600_000,
+      value % 3_600_000 / 60_000,
+      value % 60_000 / 1000,
+      value % 1000,
+    )
   }
 }
 

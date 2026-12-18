@@ -6,7 +6,7 @@ Package: `com.oldalexhub.vocalremover`
 
 Play title: Vocal Remover: Stems & Lyrics
 
-Version: 1.0 (`versionCode` 2)
+Version: 1.2.0 (`versionCode` 5)
 
 Minimum Android: API 24
 
@@ -24,7 +24,7 @@ Minimum Android: API 24
 - Native single-clock synchronized Stem Studio playback
 - Accurate seek/pause/resume, mute, solo, per-stem volume and balance, master gain, speed, looping, waveform cursors, preset save, clipping protection, and custom WAV/M4A rendering
 - Individual lossless WAV stem save/share, compact 192 kbps AAC-LC M4A stem saves, and all-stems-plus-lyrics ZIP export
-- Multilingual Whisper Tiny INT8 transcription of isolated vocals with real language detection and timestamps
+- Multilingual Whisper Small INT8 transcription of conditioned vocal stems with activity-aligned chunks, language detection, and timestamps
 - Unicode/RTL lyrics editing, exact timestamp editing, replay/loop, split, merge, insert, delete, instrumental markers, undo/redo, search, and replace
 - TXT, LRC, and SRT generation through Android's Storage Access Framework
 - Project history and model deletion controls
@@ -37,7 +37,7 @@ Minimum Android: API 24
 
 The repository builds and its core two-stem, transcription, model-bootstrap, ad, and navigation flows have been emulator-tested. The four/six-stem native path is compiled against the matching ONNX Runtime 1.27.0 API and has conservative device checks, but the available 2 GB test emulator is intentionally ineligible for its approximately 1.1 GB runtime memory requirement.
 
-Before a public Play release, complete the remaining items recorded in `release-readiness.json`: compressed MP3/FLAC export if those formats remain required, physical capable-device end-to-end testing of the Advanced model and mixer, expanded automated/instrumentation coverage, final store screenshots, and production UMP/AdMob/Firebase dashboard verification. The permanent production identity and signed version 1.0 APK/AAB are now created and verified.
+Before a public Play release, complete the remaining items recorded in `release-readiness.json`: compressed MP3/FLAC export if those formats remain required, physical capable-device end-to-end testing of the Advanced model and mixer, final store screenshots, and production UMP/AdMob/Firebase dashboard verification. The permanent production identity and signed version 1.2.0 APK/AAB are created by the release workflow.
 
 ## Architecture
 
@@ -59,10 +59,10 @@ Before a public Play release, complete the remaining items recorded in `release-
 | Pack | Installation | Download bytes | SHA-256 | License |
 |---|---|---:|---|---|
 | Spleeter two-stem FP16 | automatic | 35,271,738 | `d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2` | MIT |
-| Whisper Tiny multilingual INT8 | automatic | 116,204,861 | `c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1` | Apache-2.0 checkpoint |
+| Whisper Small multilingual INT8 | automatic | 375,485,327 | Pinned revision `8f3c18b358db4d1f2fc1eae49d75cd20989e4309`; file hashes in notices | Apache-2.0 checkpoint |
 | HT-Demucs 6s FP16 weights | manual/optional | 136,428,532 | `7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869` | MIT |
 
-The Advanced URL is pinned to Hugging Face revision `49df9b6989cf2150840ea65b0bef77a2e471b678`. See `THIRD_PARTY_NOTICES.md` for source URLs, runtime versions, and license records. No paid or closed model API is used.
+The Lyrics and Advanced URLs are pinned to immutable Hugging Face revisions. See `THIRD_PARTY_NOTICES.md` for source URLs, runtime versions, and license records. No paid or closed model API is used.
 
 ## Development setup
 

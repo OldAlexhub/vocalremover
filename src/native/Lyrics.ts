@@ -1,4 +1,4 @@
-import {NativeEventEmitter, NativeModules, Platform} from 'react-native';
+import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 
 import type {
   LyricsDocument,
@@ -6,9 +6,19 @@ import type {
   ModelDownloadProgress,
   ModelStatus,
 } from '../types';
+import { stabilizeGeneratedLyricLines } from '../utils/lyrics';
 
-type Subscription = {remove(): void};
-type SavedLyrics = {uri: string; name: string};
+type Subscription = { remove(): void };
+type SavedLyrics = { uri: string; name: string };
+
+export const HIGH_ACCURACY_LYRICS_MODEL_ID = 'whisper-small-multilingual-int8';
+
+export type LyricsPlaybackEvent = {
+  positionMs: number;
+  durationMs: number;
+  playing: boolean;
+  paused: boolean;
+};
 
 type LyricsNativeModule = {
   getLyricsModelStatus(): Promise<ModelStatus>;
@@ -31,6 +41,14 @@ type LyricsNativeModule = {
     speed: number,
     loop: boolean,
   ): Promise<void>;
+  playLyricsTimeline(
+    projectId: string,
+    startMs: number,
+    speed: number,
+  ): Promise<void>;
+  pauseLyricsPlayback(): void;
+  resumeLyricsPlayback(): void;
+  seekLyricsPlayback(positionMs: number): void;
   stopLyricsPlayback(): void;
   addListener(eventName: string): void;
   removeListeners(count: number): void;
@@ -64,9 +82,10 @@ export async function transcribeLyrics(
   projectId: string,
   languageCode = '',
 ): Promise<LyricsDocument> {
-  return parseDocument(
+  const document = parseDocument(
     await getModule().transcribeLyrics(projectId, languageCode),
   );
+  return { ...document, lines: stabilizeGeneratedLyricLines(document.lines) };
 }
 
 export const cancelLyricsTranscription = () =>
@@ -102,6 +121,17 @@ export const playLyricsLine = (
   loop: boolean,
 ) => getModule().playLyricsLine(projectId, startMs, endMs, speed, loop);
 
+export const playLyricsTimeline = (
+  projectId: string,
+  startMs: number,
+  speed: number,
+) => getModule().playLyricsTimeline(projectId, startMs, speed);
+
+export const pauseLyricsPlayback = () => getModule().pauseLyricsPlayback();
+export const resumeLyricsPlayback = () => getModule().resumeLyricsPlayback();
+export const seekLyricsPlayback = (positionMs: number) =>
+  getModule().seekLyricsPlayback(positionMs);
+
 export const stopLyricsPlayback = () => getModule().stopLyricsPlayback();
 
 export function onLyricsModelDownloadProgress(
@@ -118,6 +148,15 @@ export function onLyricsTranscriptionProgress(
 ): Subscription {
   return new NativeEventEmitter(getModule()).addListener(
     'lyricsTranscriptionProgress',
+    listener,
+  );
+}
+
+export function onLyricsPlayback(
+  listener: (event: LyricsPlaybackEvent) => void,
+): Subscription {
+  return new NativeEventEmitter(getModule()).addListener(
+    'lyricsPlayback',
     listener,
   );
 }
